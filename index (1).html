@@ -1,0 +1,2089 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#070b14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pulse">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>MARMARA PULSE</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{
+  --bg:#070b14;--bg2:#0d1424;--card:#111a2d;--card2:#16223a;--glass:rgba(17,26,45,.74);
+  --line:rgba(148,163,184,.15);--line2:rgba(148,163,184,.25);
+  --text:#f4f7fb;--mut:#93a1b8;--mut2:#6b7a93;
+  --green:#10b981;--green2:#34d399;--blue:#3b82f6;--red:#ef4444;--yellow:#f59e0b;--orange:#fb923c;--purple:#a78bfa;
+  --r:20px;--r2:14px;--tab:64px;
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;
+  --spring:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{color-scheme:dark;scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;line-height:1.45;font-size:15px;
+  background-image:radial-gradient(900px 500px at 85% -10%,rgba(16,185,129,.10),transparent 60%),radial-gradient(800px 500px at -10% 10%,rgba(59,130,246,.09),transparent 60%);
+  background-attachment:fixed;padding-bottom:calc(var(--tab) + var(--sab) + 16px);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+[hidden]{display:none!important}
+b,strong{font-weight:650}
+a{color:var(--green2)}
+.wrap{max-width:1280px;margin:0 auto;padding:0 max(14px,env(safe-area-inset-left)) 0 max(14px,env(safe-area-inset-right))}
+.mut{color:var(--mut)}.small{font-size:.8rem}.tiny{font-size:.72rem}
+.tnum{font-variant-numeric:tabular-nums}
+
+/* ---------- Üst çubuk ---------- */
+#top{position:sticky;top:0;z-index:900;padding-top:var(--sat);background:linear-gradient(var(--bg) 40%,rgba(7,11,20,.0));backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-bottom:1px solid transparent}
+#top.scrolled{border-bottom-color:var(--line);background:rgba(7,11,20,.78)}
+#top .in{display:flex;align-items:center;gap:12px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{width:34px;height:34px;flex:none}
+.brand h1{font-size:1.02rem;letter-spacing:2px;font-weight:750;line-height:1.1}
+.brand p{font-size:.7rem;color:var(--mut);letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grow{flex:1}
+.badge{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;font-size:.78rem;font-weight:650;border:1px solid rgba(16,185,129,.5);color:var(--green2);background:rgba(16,185,129,.1);white-space:nowrap}
+.badge.off{border-color:rgba(239,68,68,.5);color:#fca5a5;background:rgba(239,68,68,.1)}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor;animation:pulse 1.6s infinite;flex:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 currentColor}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.ibtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);transition:transform .2s var(--spring),background .2s}
+.ibtn:active{transform:scale(.92)}.ibtn:hover{background:var(--card2)}
+.ibtn svg{width:20px;height:20px}
+.avatar{overflow:hidden;font-weight:700;font-size:.9rem;color:#06281d;background:linear-gradient(135deg,var(--green2),#22d3ee)}
+.avatar img{width:100%;height:100%;object-fit:cover}
+#deskNav{display:none;gap:4px;padding:4px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+#deskNav button{padding:7px 16px;border-radius:99px;color:var(--mut);font-weight:600;font-size:.88rem;transition:all .25s var(--spring)}
+#deskNav button.on{background:var(--green);color:#052e22}
+@media(min-width:820px){#deskNav{display:flex}#tabbar{display:none!important}body{padding-bottom:40px}.brand p{display:block}}
+@media(max-width:560px){.brand p{display:none}.badge .bt-l{display:none}}
+
+/* ---------- Alt sekme çubuğu ---------- */
+#tabbar{position:fixed;left:0;right:0;bottom:0;z-index:950;display:flex;justify-content:space-around;padding:8px 10px calc(8px + var(--sab));
+  background:rgba(10,15,27,.82);backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);border-top:1px solid var(--line)}
+#tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;color:var(--mut2);font-size:.68rem;font-weight:600;transition:color .2s}
+#tabbar button svg{width:25px;height:25px;transition:transform .35s var(--spring)}
+#tabbar button.on{color:var(--green2)}#tabbar button.on svg{transform:translateY(-2px) scale(1.1)}
+
+/* ---------- Kartlar ---------- */
+.card{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.card+.card{margin-top:14px}
+.card h2{font-size:1.02rem;font-weight:700;display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.card h2 .n{width:24px;height:24px;border-radius:50%;background:var(--green);color:#052e22;font-size:.78rem;display:grid;place-items:center;font-weight:800;flex:none}
+.card h2 .sp{flex:1}
+.kicker{font-size:.7rem;letter-spacing:1.4px;text-transform:uppercase;color:var(--green2);font-weight:700}
+.view{animation:vin .45s var(--spring)}
+@keyframes vin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.grid2{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 14px}
+.stat{background:var(--glass);border:1px solid var(--line);border-radius:var(--r2);padding:12px 14px;position:relative;overflow:hidden}
+.stat::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--green)}
+.stat:nth-child(2)::before{background:var(--yellow)}.stat:nth-child(3)::before{background:#64748b}
+.stat b{display:block;font-size:1.6rem;letter-spacing:-.5px;font-variant-numeric:tabular-nums;line-height:1.15}
+.stat span{font-size:.74rem;color:var(--mut)}
+@media(max-width:560px){.stat b{font-size:1.2rem}.stat{padding:10px 12px}}
+
+/* ---------- Form öğeleri ---------- */
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field>label,.lbl{font-size:.76rem;color:var(--mut);font-weight:600;display:flex;align-items:center;gap:6px}
+input,select,textarea{background:rgba(7,11,20,.7);border:1px solid var(--line2);border-radius:12px;padding:10px 12px;width:100%;min-width:0;outline:none;transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus,textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(16,185,129,.18)}
+select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2393a1b8' stroke-width='2'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+option{background:#0d1424}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--green)}
+input[type=range]{padding:0;height:28px;background:none;border:0;box-shadow:none;accent-color:var(--green)}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:420px){.f3{grid-template-columns:1fr 1fr}}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border-radius:12px;background:var(--card2);border:1px solid var(--line2);font-weight:600;font-size:.88rem;transition:transform .2s var(--spring),background .2s,border-color .2s;min-height:42px}
+.btn:hover{border-color:var(--green)}.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--green);border-color:var(--green);color:#052e22}.btn.pri:hover{background:var(--green2)}
+.btn.danger{color:#fca5a5;border-color:rgba(239,68,68,.4)}
+.btn.ghost{background:transparent}
+.btn.wide{width:100%}
+.btn svg{width:18px;height:18px}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.seg{display:flex;padding:3px;border-radius:12px;background:rgba(7,11,20,.7);border:1px solid var(--line);gap:2px;margin-bottom:14px}
+.seg button{flex:1;padding:8px 10px;border-radius:9px;color:var(--mut);font-weight:600;font-size:.84rem;transition:all .25s var(--spring);white-space:nowrap}
+.seg button.on{background:var(--card2);color:var(--text);box-shadow:0 1px 6px rgba(0,0,0,.4)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:5px 11px;border-radius:99px;font-size:.76rem;font-weight:600;background:rgba(148,163,184,.12);border:1px solid var(--line);color:var(--mut);display:inline-flex;align-items:center;gap:6px}
+.chip.on{color:var(--text);border-color:var(--green);background:rgba(16,185,129,.14)}
+button.chip:hover{border-color:var(--green)}
+.q{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:rgba(148,163,184,.18);color:var(--mut);font-size:.68rem;font-weight:800;flex:none;transition:all .2s}
+.q:hover{background:var(--green);color:#052e22}
+.stepper{display:flex;align-items:center;background:rgba(7,11,20,.7);border:1px solid var(--line2);border-radius:12px;overflow:hidden}
+.stepper button{width:44px;height:42px;font-size:1.3rem;color:var(--green2);flex:none}
+.stepper button:active{background:var(--card2)}
+.stepper input{border:0;border-radius:0;text-align:center;background:none;box-shadow:none!important;font-weight:700;font-size:1.05rem}
+
+/* ---------- Haritalar ---------- */
+.mapbox{position:relative;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:#0a101d}
+.map{width:100%;height:560px;background:#0a101d;z-index:1}
+.map.m-zemin{height:100%;min-height:340px}
+@media(max-width:900px){#map{height:380px}}
+.mapui{position:absolute;z-index:500;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.mapui>*{pointer-events:auto}
+.mapui.tl{left:10px;top:10px;max-width:calc(100% - 70px)}
+.mapui.br{right:10px;bottom:22px;flex-direction:column}
+.mchip{padding:6px 11px;border-radius:99px;font-size:.74rem;font-weight:650;background:rgba(10,15,27,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line2);color:var(--mut);transition:all .2s}
+.mchip.on{color:#052e22;background:var(--green2);border-color:var(--green2)}
+.mfab{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(10,15,27,.85);backdrop-filter:blur(10px);border:1px solid var(--line2)}
+.mfab svg{width:19px;height:19px}
+.mfab:active{transform:scale(.92)}
+.leaflet-container{background:#0a101d;font-family:var(--font)}
+.leaflet-bar a{background:rgba(10,15,27,.88)!important;color:var(--text)!important;border-color:var(--line2)!important}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#121b2f;color:var(--text);border:1px solid var(--line2);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.leaflet-popup-content-wrapper{border-radius:14px}
+.leaflet-popup-content{font-size:.84rem;line-height:1.45;margin:12px 14px}
+.leaflet-control-attribution{background:rgba(10,15,27,.7)!important;color:var(--mut2)!important;font-size:9px}
+.leaflet-control-attribution a{color:var(--mut)!important}
+.ripple{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;border:3px solid var(--c);animation:rip 1.6s ease-out 3}
+@keyframes rip{from{transform:scale(.2);opacity:1}to{transform:scale(2.2);opacity:0}}
+.pin{width:22px;height:22px;border-radius:50%;background:var(--green);border:3px solid #fff;box-shadow:0 0 0 6px rgba(16,185,129,.3),0 4px 14px rgba(0,0,0,.5)}
+.dpt{border-radius:50%;border:2px solid rgba(255,255,255,.85)}
+
+/* ---------- Canlı akış ---------- */
+#list{max-height:560px;overflow-y:auto}
+@media(max-width:900px){#list{max-height:420px}}
+.ph{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);font-weight:650;gap:8px;flex-wrap:wrap}
+.panel{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.tabs{display:flex;gap:4px}
+.tabs button{border:1px solid var(--line);color:var(--mut);padding:5px 12px;border-radius:99px;font-size:.78rem;font-weight:600}
+.tabs button.on{color:var(--text);border-color:var(--green);background:rgba(16,185,129,.12)}
+.qk{display:flex;gap:12px;align-items:center;padding:11px 16px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .2s}
+.qk:hover{background:rgba(255,255,255,.035)}
+.qk.new{animation:flash 2.5s}
+@keyframes flash{0%{background:rgba(239,68,68,.35)}100%{background:transparent}}
+.mag{min-width:50px;text-align:center;font-weight:750;font-size:1.05rem;padding:6px 0;border-radius:11px;color:#0b0f19;font-variant-numeric:tabular-nums}
+.qk small{color:var(--mut);display:block;margin-top:2px;font-size:.76rem}
+.empty{padding:28px 16px;color:var(--mut);text-align:center}
+#analysis{padding:16px 18px;margin-bottom:14px}
+#analysis .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-weight:650}
+.lvl{padding:5px 14px;border-radius:99px;font-size:.82rem;color:#0b0f19;font-weight:700}
+#analysis p{color:var(--mut);font-size:.9rem;line-height:1.55;margin-top:4px}
+#analysis p b{color:var(--text)}
+@keyframes blink{50%{opacity:.55}}.lvl.hot{animation:blink 1s infinite}
+#near{padding:16px 18px;margin-bottom:14px}
+#near .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;font-weight:650}
+#near .top small{color:var(--mut);font-weight:400}
+#near .row{margin-bottom:10px}
+#near p{color:var(--mut);font-size:.78rem;line-height:1.5}
+#near label{color:var(--mut);font-size:.84rem;display:flex;align-items:center;gap:6px}
+#near select{width:auto;padding:7px 28px 7px 10px}
+.h{display:flex;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+.h:hover{background:rgba(255,255,255,.035)}
+.hy{min-width:44px;color:var(--mut)}.hm{flex:1;min-width:0}
+.hp{font-size:.88rem;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbar{height:6px;background:rgba(148,163,184,.15);border-radius:3px;overflow:hidden;margin-bottom:4px}
+.hbar i{display:block;height:100%;border-radius:3px}.hbar.a i{background:#64748b}
+.h small{color:var(--mut);font-size:.74rem}
+.hmag{font-size:1rem;min-width:62px;text-align:right;font-weight:700}
+#hlist{max-height:480px;overflow-y:auto}
+.hnote{padding:10px 16px;color:var(--mut);font-size:.76rem;line-height:1.5}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-weight:600;font-size:.78rem}
+td .mag{display:inline-block;min-width:46px;padding:4px 0}
+#console-logs{font-family:ui-monospace,Consolas,monospace;font-size:.78rem;color:var(--green2);padding:12px 16px;height:140px;overflow-y:auto;line-height:1.6}
+#alert{display:none;position:fixed;left:50%;top:calc(var(--sat) + 66px);transform:translateX(-50%);z-index:1200;width:min(94vw,640px);background:var(--red);color:#fff;padding:13px 18px;border-radius:16px;font-weight:650;box-shadow:0 12px 40px rgba(239,68,68,.45);animation:slidein .4s var(--spring)}
+@keyframes slidein{from{transform:translate(-50%,-24px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+#flash{position:fixed;inset:0;pointer-events:none;z-index:9999;opacity:0;box-shadow:inset 0 0 140px 30px rgba(239,68,68,.75)}
+#flash.on{animation:fl 1s ease-in-out 6}
+@keyframes fl{0%,100%{opacity:0}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- Zemin ve bina ---------- */
+.zgrid{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:16px;align-items:start}
+.zmapcol{position:sticky;top:76px;height:calc(100vh - 100px);min-height:420px}
+.zmapcol .mapbox{height:100%}
+@media(max-width:1000px){.zgrid{grid-template-columns:1fr}.zmapcol{position:relative;top:0;height:340px;min-height:0;order:-1}}
+.loc-now{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:rgba(16,185,129,.09);border:1px solid rgba(16,185,129,.28);margin-top:12px}
+.loc-now .pinic{width:36px;height:36px;border-radius:12px;background:var(--green);display:grid;place-items:center;color:#052e22;flex:none}
+.loc-now .pinic svg{width:20px;height:20px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kv>div{background:rgba(7,11,20,.55);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-width:0}
+.kv small{display:flex;align-items:center;gap:5px;color:var(--mut);font-size:.72rem;font-weight:600}
+.kv b{display:block;font-size:1.12rem;margin-top:2px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kv .s{font-size:.72rem;color:var(--mut);font-weight:400}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.7rem;font-weight:700;color:#0b0f19}
+.est{display:inline-block;padding:1px 7px;border-radius:99px;font-size:.62rem;font-weight:700;letter-spacing:.3px;border:1px solid var(--line2);color:var(--mut);vertical-align:middle;text-transform:uppercase}
+.callout{padding:12px 14px;border-radius:14px;font-size:.84rem;line-height:1.5;border:1px solid var(--line2);background:rgba(148,163,184,.08)}
+.callout.warn{border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.09)}
+.callout.bad{border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.1)}
+.callout.good{border-color:rgba(16,185,129,.45);background:rgba(16,185,129,.09)}
+.callout b{display:block;margin-bottom:2px}
+details.adv{margin-top:12px;border:1px solid var(--line);border-radius:14px;background:rgba(7,11,20,.4)}
+details.adv>summary{list-style:none;cursor:pointer;padding:11px 14px;font-weight:600;font-size:.86rem;display:flex;align-items:center;gap:8px;color:var(--mut)}
+details.adv>summary::-webkit-details-marker{display:none}
+details.adv>summary::after{content:"›";margin-left:auto;font-size:1.3rem;transition:transform .25s}
+details.adv[open]>summary::after{transform:rotate(90deg)}
+details.adv>div{padding:2px 14px 14px}
+.lt{width:100%;font-size:.8rem}
+.lt th,.lt td{padding:6px 4px}
+.lt input[type=number]{padding:6px 6px;border-radius:8px;text-align:center}
+.lt td:first-child{white-space:nowrap;color:var(--mut)}
+.hero{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
+@media(max-width:480px){.hero{grid-template-columns:1fr;justify-items:center;text-align:center}}
+.ring{width:132px;height:132px;position:relative;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:11;stroke-linecap:round}
+.ring .bg{stroke:rgba(148,163,184,.15)}
+.ring .fg{transition:stroke-dashoffset 1s var(--spring),stroke .5s}
+.ring .v{position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1.1}
+.ring .v b{font-size:2rem;font-variant-numeric:tabular-nums}.ring .v span{font-size:.68rem;color:var(--mut)}
+.bars .br{display:grid;grid-template-columns:96px 1fr 44px;gap:10px;align-items:center;margin:7px 0;font-size:.8rem}
+.bars .br .tr{height:9px;border-radius:5px;background:rgba(148,163,184,.14);overflow:hidden}
+.bars .br .tr i{display:block;height:100%;border-radius:5px;transition:width .8s var(--spring)}
+.simwrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#0a101d}
+#sim{display:block;width:100%;height:auto;aspect-ratio:16/10}
+.simctl{display:flex;gap:10px;align-items:center;margin-top:10px}
+.simctl input[type=range]{flex:1}
+.tip{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:.86rem}
+.tip:last-child{border-bottom:0}
+.tip .ic{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;flex:none;font-size:.9rem;font-weight:800;color:#0b0f19}
+.tip small{color:var(--mut);display:block;margin-top:2px}
+.mah{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line);cursor:pointer;font-size:.86rem}
+.mah:hover{background:rgba(255,255,255,.035)}
+.mah i{width:12px;height:12px;border-radius:50%;flex:none}
+.mah span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mah em{font-style:normal;color:var(--mut);font-size:.74rem}
+.scroll{max-height:320px;overflow-y:auto;border:1px solid var(--line);border-radius:14px;padding:2px 12px;background:rgba(7,11,20,.4)}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--green);animation:sp .8s linear infinite;display:inline-block;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.stk{display:flex;flex-direction:column;gap:10px}
+
+/* ---------- Katalog ---------- */
+.cat{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.cc{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:10px;transition:transform .3s var(--spring),border-color .2s;position:relative}
+.cc:hover{transform:translateY(-3px);border-color:var(--line2)}
+.cc.sel{border-color:var(--green);box-shadow:0 0 0 2px rgba(16,185,129,.25)}
+.cc .mini{height:96px;border-radius:14px;background:linear-gradient(#0f1a2e,#0a101d);overflow:hidden}
+.cc .mini svg{width:100%;height:100%;display:block}
+.cc h3{font-size:.98rem;line-height:1.25}
+.cc .meta{display:flex;flex-wrap:wrap;gap:6px}
+.cc .pick{position:absolute;right:12px;top:12px;width:24px;height:24px;border-radius:8px;background:rgba(10,15,27,.8);border:1px solid var(--line2);display:grid;place-items:center;font-size:.8rem}
+.cc.sel .pick{background:var(--green);color:#052e22;border-color:var(--green)}
+.cc .acts{display:flex;gap:6px;margin-top:auto}
+.cc .acts .btn{flex:1;padding:8px 10px;min-height:38px}
+.cmp{overflow-x:auto}
+.cmp table{min-width:480px}
+
+/* ---------- Menü ve alt sayfa ---------- */
+#scrim{position:fixed;inset:0;background:rgba(2,6,14,.6);backdrop-filter:blur(3px);z-index:1100;opacity:0;pointer-events:none;transition:opacity .3s}
+#scrim.on{opacity:1;pointer-events:auto}
+#menu{position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(var(--sat) + 56px);z-index:1150;min-width:250px;background:rgba(18,27,47,.94);backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);border:1px solid var(--line2);border-radius:18px;padding:6px;box-shadow:0 20px 60px rgba(0,0,0,.6);transform-origin:top right;transform:scale(.85);opacity:0;pointer-events:none;transition:transform .3s var(--spring),opacity .2s}
+#menu.on{transform:none;opacity:1;pointer-events:auto}
+#menu button{display:flex;align-items:center;gap:12px;width:100%;padding:12px 12px;border-radius:12px;text-align:left;font-weight:560;font-size:.93rem}
+#menu button:hover{background:rgba(148,163,184,.12)}
+#menu button svg{width:20px;height:20px;color:var(--green2);flex:none}
+#menu hr{border:0;border-top:1px solid var(--line);margin:4px 8px}
+#menu .cnt{margin-left:auto;background:var(--green);color:#052e22;border-radius:99px;font-size:.7rem;font-weight:800;padding:1px 8px}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:1200;max-height:88vh;display:flex;flex-direction:column;background:#101828;border:1px solid var(--line2);border-bottom:0;border-radius:26px 26px 0 0;transform:translateY(105%);transition:transform .45s var(--spring);box-shadow:0 -20px 60px rgba(0,0,0,.55);max-width:640px;margin:0 auto}
+#sheet.on{transform:none}
+#sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line2);margin:9px auto 4px;flex:none}
+#sheet .sh{display:flex;align-items:center;gap:10px;padding:6px 18px 10px}
+#sheet .sh h3{flex:1;font-size:1.08rem}
+#sheet .sb{overflow-y:auto;padding:0 18px calc(22px + var(--sab));font-size:.9rem;line-height:1.55;display:flex;flex-direction:column;gap:12px}
+#sheet .sb p{color:#cbd5e1}
+#sheet .sb .hd{font-size:.72rem;letter-spacing:1px;text-transform:uppercase;color:var(--green2);font-weight:700;margin-bottom:-6px}
+.src{padding:10px 0;border-bottom:1px solid var(--line);font-size:.82rem}
+.src a{display:block;font-weight:600;margin-bottom:2px}
+#toast{position:fixed;left:50%;bottom:calc(var(--tab) + var(--sab) + 18px);transform:translate(-50%,20px);z-index:1300;background:#1e293b;border:1px solid var(--line2);padding:11px 18px;border-radius:99px;font-size:.86rem;font-weight:600;opacity:0;pointer-events:none;transition:all .35s var(--spring);max-width:92vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media(min-width:820px){#toast{bottom:28px}}
+
+/* ---------- Karşılama / oturum ---------- */
+#welcome{position:fixed;inset:0;z-index:1400;background:var(--bg);overflow-y:auto;display:flex;flex-direction:column;align-items:center;padding:calc(24px + var(--sat)) 20px calc(24px + var(--sab));transition:opacity .5s,transform .5s var(--spring);background-image:radial-gradient(700px 500px at 50% -5%,rgba(16,185,129,.22),transparent 60%),radial-gradient(600px 400px at 100% 100%,rgba(59,130,246,.15),transparent 60%)}
+#welcome.out{opacity:0;transform:scale(1.04);pointer-events:none}
+#welcome .box{width:min(100%,420px);display:flex;flex-direction:column;gap:14px;margin:auto 0}
+#welcome .box>*{flex:none}
+#welcome canvas{width:100%;height:84px;display:block}
+#welcome h1{font-size:1.9rem;letter-spacing:3px;text-align:center;line-height:1.1}
+#welcome .sub{text-align:center;color:var(--mut);font-size:.92rem}
+.feat{display:flex;gap:12px;align-items:center;padding:12px 14px;background:var(--glass);border:1px solid var(--line);border-radius:16px;font-size:.86rem}
+.feat .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none}
+.feat .ic svg{width:21px;height:21px}
+.feat small{display:block;color:var(--mut)}
+.gbtn{background:#fff;color:#1f2937;border-color:#fff}
+.gbtn:hover{border-color:#fff;background:#f1f5f9}
+.or{display:flex;align-items:center;gap:10px;color:var(--mut2);font-size:.74rem}
+.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+.err{color:#fca5a5;font-size:.82rem;min-height:1em}
+.prof-top{display:flex;gap:14px;align-items:center}
+.prof-top .avatar{width:64px;height:64px;font-size:1.6rem;display:grid;place-items:center;border-radius:50%}
+.lrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.lrow:last-child{border-bottom:0}
+.lrow .t{flex:1;min-width:0}.lrow small{display:block;color:var(--mut)}
+.dark-tiles{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6)}
+.sat-tiles{filter:saturate(.9) brightness(.92)}
+.est:empty{display:none}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="i-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-7 4 14 2.5-7h5"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></symbol>
+<symbol id="i-build" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V6l8-3 8 3v15"/><path d="M2 21h20M9 21v-4h6v4M8 9h2M14 9h2M8 13h2M14 13h2"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></symbol>
+<symbol id="i-dots" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5v-17Z"/><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20v3H6.5"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5Z"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l4 4v14H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3.5 7 8.5 6 8.5-6"/></symbol>
+<symbol id="i-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+<symbol id="i-dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-g" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.5 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8Z"/><path fill="#34A853" d="M12 23c3 0 5.4-1 7.2-2.7l-3.5-2.7c-1 .7-2.200 1-3.700 1-2.800 0-5.200-1.900-6-4.500H2.400v2.800A11 11 0 0 0 12 23Z"/><path fill="#FBBC05" d="M6 14.100a6.600 6.600 0 0 1 0-4.200V7.100H2.400a11 11 0 0 0 0 9.800L6 14.100Z"/><path fill="#EA4335" d="M12 5.400c1.600 0 3 .6 4.200 1.600l3.100-3.100A11 11 0 0 0 2.400 7.100L6 9.900c.8-2.600 3.200-4.500 6-4.500Z"/></symbol>
+</defs></svg>
+
+<div id="flash"></div>
+<div id="alert" role="alert"></div>
+
+<header id="top"><div class="wrap in">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="13" fill="#0b0f19"/><circle cx="24" cy="24" r="4.2" fill="#10b981"/><circle cx="24" cy="24" r="9.2" fill="none" stroke="#10b981" stroke-width="1.8"/><circle cx="24" cy="24" r="14" fill="none" stroke="#10b981" stroke-opacity=".45" stroke-width="1.6"/><circle cx="24" cy="24" r="19" fill="none" stroke="#10b981" stroke-opacity=".2" stroke-width="1.4"/></svg>
+    <div><h1>MARMARA PULSE</h1><p>AFAD canlı verisi · zemin ve bina analizi</p></div>
+  </div>
+  <nav id="deskNav" class="grow-nav" aria-label="Bölümler" style="margin-left:18px">
+    <button data-go="canli" class="on">Canlı</button><button data-go="zemin">Zemin ve Bina</button><button data-go="katalog">Katalog</button><button data-go="profil">Hesabım</button>
+  </nav>
+  <div class="grow"></div>
+  <div class="badge off" id="badge"><span class="dot"></span><span id="bt" class="bt-l">Bağlanıyor…</span></div>
+  <button class="ibtn avatar" id="avatar" aria-label="Hesap"></button>
+  <button class="ibtn" id="menuBtn" aria-label="Menü" aria-haspopup="true"><svg><use href="#i-dots"/></svg></button>
+</div></header>
+
+<main class="wrap" id="main">
+
+<!-- ===================== CANLI ===================== -->
+<section id="v-canli" class="view">
+  <div class="stats" style="margin-top:12px">
+    <div class="stat"><b id="s-count">–</b><span>Son 24 saatte deprem</span></div>
+    <div class="stat"><b id="s-max">–</b><span>En büyük şiddet</span></div>
+    <div class="stat"><b id="s-age">–</b><span>Son güncelleme</span></div>
+  </div>
+  <div class="panel" id="analysis">
+    <div class="top"><span>Marmara bölge durumu</span><span class="lvl" id="lvl">–</span></div>
+    <p id="a1"></p><p id="a2"></p><p id="a3"></p>
+    <p style="font-size:.78rem;margin-top:10px">Bu bölüm tahmin değildir; son 24 saatlik AFAD kayıtlarının özetidir. Resmî uyarılar için AFAD'ı takip edin.</p>
+  </div>
+  <div class="panel" id="near">
+    <div class="top"><span>Yakınımdaki deprem uyarısı</span><small id="nstat"></small></div>
+    <div class="row"><button class="btn" id="b-loc"><svg><use href="#i-target"/></svg>Konumumu kullan</button><button class="btn" id="b-not">Bildirimleri aç</button><button class="btn ghost" id="b-test">Deneme bildirimi</button></div>
+    <div class="row">
+      <label>En az büyüklük<select id="p-mag"><option>2.5</option><option>3</option><option>3.5</option><option>4</option><option>4.5</option></select></label>
+      <label>Mesafe<select id="p-dist"><option value="50">50 km</option><option value="100">100 km</option><option value="200">200 km</option><option value="400">400 km</option></select></label>
+    </div>
+    <div class="row"><button class="btn" id="b-sens">Sensör modunu başlat</button><button class="btn ghost" id="b-sim">Tetikleme dene</button></div>
+    <p id="sstat">Sensör modu (deneysel): cihazı şarjda, sabit ve ekranı açık tut. Yaklaşık konumun (≈5 km) sunucuya gönderilir.</p>
+    <p id="nnote" style="margin-top:6px">Konumun yalnızca bu cihazda saklanır, sunucuya gönderilmez. Uyarı, AFAD depremi yayınladıktan sonra gelir; erken uyarı değildir. Bildirimler sayfa açıkken çalışır.</p>
+  </div>
+  <div class="grid2">
+    <div class="mapbox"><div id="map" class="map"></div>
+      <div class="mapui tl" id="mapChips"></div>
+      <div class="mapui br"><button class="mfab" id="mapHome" aria-label="Marmara'ya dön"><svg><use href="#i-target"/></svg></button></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><span>Canlı akış</span><span class="tabs"><button id="t-mar" class="on">Marmara</button><button id="t-all">Türkiye</button></span></div>
+      <div id="list"></div>
+    </div>
+  </div>
+  <div class="panel" id="hist" style="margin-top:14px">
+    <div class="ph"><span>Anadolu sekansları · 1999 – bugün</span>
+      <span class="tabs"><button class="on" data-m="6">M6+</button><button data-m="6.5">M6.5+</button><button data-m="7">M7+</button></span></div>
+    <div id="hbody"><div class="empty">Yükleniyor…</div></div>
+    <p class="hnote">Kaynak: USGS açık deprem kataloğu (Anadolu ve çevresi). Üstteki çubuk büyüklüğü, alttaki gri çubuk depremden sonraki 30 günde 100 km çevrede olan M4+ artçı sayısını gösterir (yalnızca M6.5+). Bir satıra dokununca harita o depreme gider.</p>
+  </div>
+  <div class="panel" style="margin-top:14px;overflow-x:auto">
+    <div class="ph"><span>Deprem tablosu</span><small style="color:var(--mut);font-weight:400" id="last-update"></small></div>
+    <table><thead><tr><th>Tarih</th><th>Konum</th><th>Derinlik</th><th>Büyüklük</th></tr></thead><tbody id="quake-table-body"></tbody></table>
+  </div>
+  <div class="panel" style="margin-top:14px"><div class="ph"><span>Sistem günlüğü</span></div><div id="console-logs"></div></div>
+</section>
+
+<!-- ===================== ZEMİN VE BİNA ===================== -->
+<section id="v-zemin" class="view" hidden>
+ <div class="zgrid" style="margin-top:12px">
+  <div class="zleft">
+   <div class="card">
+     <div class="kicker">Zemin sıvılaşma ve bina hasarı</div>
+     <h2 style="margin:6px 0 8px;font-size:1.3rem">Bulunduğunuz yerin zemini ve binanız depreme nasıl dayanır?</h2>
+     <div class="callout warn"><b>Tahmini değerler.</b> Zemin profilleri arazi eğimi, jeoloji ve literatürden türetilir; parsel bazlı sondaj yerine geçmez. Sonuçlar bina güvenliği kararı için kullanılamaz.</div>
+   </div>
+
+   <div class="card" id="c-loc">
+     <h2><span class="n">1</span>Konum <span class="sp"></span><button class="q" data-q="konum" aria-label="Açıklama">?</button></h2>
+     <div class="f2">
+       <div class="field"><label for="zIl">İl</label><select id="zIl"></select></div>
+       <div class="field"><label for="zIlce">İlçe</label><select id="zIlce"></select></div>
+     </div>
+     <div class="field" style="margin-top:10px"><label for="zq">Mahalle / köy veya adres ara</label><input id="zq" placeholder="Örn. Batakköy, Akyazı" autocomplete="off"></div>
+     <div class="row" style="margin-top:10px"><button class="btn pri" id="zGps"><svg><use href="#i-target"/></svg>Konumumu bul</button><button class="btn" id="zSearch">Ara</button><button class="btn ghost" id="zHome">Evim</button></div>
+     <div class="loc-now" id="zloc"><div class="pinic"><svg><use href="#i-pin"/></svg></div><div class="small mut">Haritaya dokunun, bir ilçe seçin veya konumunuzu bulun.</div></div>
+     <details class="adv" id="mahDet"><summary>Mahalleler ve zemin sınıfları <span class="est" id="mahCount"></span></summary><div>
+       <div class="row" style="margin:6px 0 10px"><button class="btn" id="mahBatch">Görünenlerin zeminini hesapla</button><span class="small mut" id="mahState"></span></div>
+       <div class="scroll" id="mahList"></div>
+       <p class="tiny mut" style="margin-top:8px">Mahalle adları İçişleri/TÜİK kaynaklı listeden (TürkiyeAPI), eksikler OpenStreetMap'ten tamamlanır. Renk, eğimden tahmin edilen Vs30 sınıfıdır.</p>
+     </div></details>
+   </div>
+
+   <div class="card" id="c-soil">
+     <h2><span class="n">2</span>Zemin <span class="sp"></span><button class="q" data-q="tbdy" aria-label="Açıklama">?</button></h2>
+     <div id="soilBox"><div class="empty">Önce bir konum seçin.</div></div>
+     <details class="adv"><summary>Zemin profilini düzenle (ileri)</summary><div>
+       <div class="f2" style="margin:8px 0">
+         <div class="field"><label for="zProf">Profil şablonu</label><select id="zProf"></select></div>
+         <div class="field"><label for="zGw">Yeraltı suyu derinliği (m) <button class="q" data-q="gw" type="button">?</button></label><input id="zGw" type="number" step="0.5" min="0" max="20"></div>
+       </div>
+       <table class="lt"><thead><tr><th>Derinlik</th><th>Alt sınır (m)</th><th>SPT N <button class="q" data-q="spt" type="button">?</button></th><th>İnce %</th><th>Kil</th><th></th></tr></thead><tbody id="ltb"></tbody></table>
+       <div class="row" style="margin-top:8px"><button class="btn" id="ltAdd">Katman ekle</button><button class="btn ghost" id="ltAuto">Otomatik profile dön</button></div>
+       <p class="tiny mut" style="margin-top:8px">Elinizde bir sondaj/zemin etüdü raporu varsa katmanları buraya girin; sonuçlar "tahmini" yerine "ölçüme dayalı" olur.</p>
+     </div></details>
+   </div>
+
+   <div class="card" id="c-eq">
+     <h2><span class="n">3</span>Deprem <span class="sp"></span><button class="q" data-q="mw" aria-label="Açıklama">?</button></h2>
+     <div class="f2">
+       <div class="field"><label for="zScen">Senaryo</label><select id="zScen"></select></div>
+       <div class="field"><label for="zMw">Büyüklük (Mw): <b id="zMwV" class="tnum"></b></label><input id="zMw" type="range" min="4.5" max="8" step="0.1"></div>
+     </div>
+     <div class="f2" style="margin-top:8px" id="zCustom" hidden>
+       <div class="field"><label for="zR">Faya/merkez üssüne uzaklık (km)</label><input id="zR" type="number" min="0.5" max="300" step="0.5"></div>
+       <div class="field"><label for="zPga">Elle PGA (g) <button class="q" data-q="pga" type="button">?</button></label><input id="zPga" type="number" min="0.01" max="1.5" step="0.01" placeholder="boş = hesapla"></div>
+     </div>
+     <div id="eqBox" style="margin-top:12px"></div>
+   </div>
+
+   <div class="card" id="c-bld">
+     <h2><span class="n">4</span>Bina <span class="sp"></span><button class="q" data-q="nf" aria-label="Açıklama">?</button></h2>
+     <div class="f3">
+       <div class="field"><label>Kat sayısı</label><div class="stepper"><button type="button" data-st="nf" data-d="-1" aria-label="Azalt">−</button><input id="bNf" type="number" min="1" max="30" step="1"><button type="button" data-st="nf" data-d="1" aria-label="Artır">+</button></div></div>
+       <div class="field"><label for="bFh">Kat yüksekliği (m)</label><input id="bFh" type="number" min="2.4" max="5" step="0.1"></div>
+       <div class="field"><label for="bB">Bina genişliği (m) <button class="q" data-q="bw" type="button">?</button></label><input id="bB" type="number" min="4" max="80" step="0.5"></div>
+     </div>
+     <div class="f2" style="margin-top:10px">
+       <div class="field"><label for="bEra">Yapım yılı <button class="q" data-q="era" type="button">?</button></label><select id="bEra"><option value="0">1975 öncesi</option><option value="1">1975–1997</option><option value="2" selected>1998–2017</option><option value="3">2018 ve sonrası (TBDY)</option></select></div>
+       <div class="field"><label for="bFound">Temel türü <button class="q" data-q="found" type="button">?</button></label><select id="bFound"><option value="yuzey">Yüzeysel (tekil/sürekli)</option><option value="radye">Radye (tek plak)</option><option value="kazik">Kazıklı</option></select></div>
+     </div>
+     <div class="f2" style="margin-top:10px">
+       <div class="field"><label for="bDf">Temel taban derinliği (m)</label><input id="bDf" type="number" min="0.5" max="15" step="0.5"></div>
+       <div class="field" id="bPileW" hidden><label for="bPile">Kazık ucu derinliği (m)</label><input id="bPile" type="number" min="3" max="40" step="1"></div>
+     </div>
+     <label class="row" style="margin-top:10px;gap:10px;font-size:.86rem"><input type="checkbox" id="bSoft"> Zemin katı dükkân/otopark (yumuşak kat, az perde)</label>
+     <details class="adv"><summary>Betonarme detay kontrolü (ileri)</summary><div>
+       <div class="f3" style="margin:8px 0">
+         <div class="field"><label>Beton C</label><input id="s_bc" type="number" value="25"></div>
+         <div class="field"><label>Donatı</label><select id="s_bs"><option>B420C</option><option>B500C</option><option>S420</option><option>S220</option></select></div>
+         <div class="field"><label>Kolon b (cm)</label><input id="s_cb" type="number" value="30"></div>
+         <div class="field"><label>Kolon h (cm)</label><input id="s_ch" type="number" value="50"></div>
+         <div class="field"><label>Boyuna demir adedi</label><input id="s_bn" type="number" value="8"></div>
+         <div class="field"><label>Boyuna Ø (mm)</label><input id="s_bd" type="number" value="16"></div>
+         <div class="field"><label>Etriye Ø (mm)</label><input id="s_ed" type="number" value="8"></div>
+         <div class="field"><label>Etriye aralığı (cm)</label><input id="s_es" type="number" value="10"></div>
+         <div class="field"><label>Kiriş b (cm)</label><input id="s_kw" type="number" value="25"></div>
+         <div class="field"><label>Kiriş h (cm)</label><input id="s_kh" type="number" value="50"></div>
+         <div class="field"><label>Kat başı kolon</label><input id="s_nc" type="number" value="12"></div>
+         <div class="field"><label>Kat başı kiriş</label><input id="s_nk" type="number" value="20"></div>
+       </div>
+       <div id="strBox"></div>
+     </div></details>
+   </div>
+
+   <div class="card" id="c-res">
+     <h2><span class="n">5</span>Sonuç <span class="sp"></span><button class="q" data-q="lpi" aria-label="Açıklama">?</button></h2>
+     <div id="resBox"><div class="empty">Konum seçince sonuçlar burada görünür.</div></div>
+     <div class="simwrap" style="margin-top:14px"><canvas id="sim" width="640" height="400"></canvas></div>
+     <div class="simctl"><button class="btn pri" id="simPlay"><svg><use href="#i-play"/></svg>Depremi oynat</button><input id="simSeek" type="range" min="0" max="1000" value="0" aria-label="Zaman"></div>
+     <p class="tiny mut" style="margin-top:6px">Kesit ölçekli değildir; düşey hareket ve eğim görünürlük için büyütülmüştür.</p>
+   </div>
+
+   <div class="card" id="c-etut"><h2>Zemin etüdü ve güvenlik</h2><div id="etutBox"></div></div>
+   <div class="card" id="c-feel"><h2>Orada nasıl hissedilir?</h2><div id="feelBox"></div></div>
+   <div class="card" id="c-tips"><h2>Alınabilecek önlemler</h2><div id="tipsBox"></div></div>
+   <div class="card" id="c-var"><h2>Hasarı azaltmak için neler yapılabilir? <span class="sp"></span><button class="q" data-q="impr" aria-label="Açıklama">?</button></h2><div id="varBox"></div></div>
+   <div class="card" id="c-reg"><h2>Bölgesel özet <span class="sp"></span><span class="est">seçili senaryo</span></h2><div id="regBox"></div></div>
+   <div class="card" id="c-save">
+     <h2>Simülasyonu kataloğa kaydet</h2>
+     <div class="row"><input id="saveName" placeholder="Ad (örn. Evimiz, M7.2 Marmara)" style="flex:1;min-width:180px"><button class="btn pri" id="saveBtn"><svg><use href="#i-save"/></svg>Kaydet</button></div>
+     <p class="tiny mut" style="margin-top:8px" id="saveNote"></p>
+   </div>
+  </div>
+  <div class="zmapcol">
+    <div class="mapbox"><div id="zmap" class="map m-zemin"></div>
+      <div class="mapui tl" id="zChips"></div>
+      <div class="mapui br"><button class="mfab" id="zFit" aria-label="Seçili konuma git"><svg><use href="#i-target"/></svg></button></div>
+    </div>
+  </div>
+ </div>
+</section>
+
+<!-- ===================== KATALOG ===================== -->
+<section id="v-katalog" class="view" hidden><div id="catBox" style="margin-top:12px"></div></section>
+<!-- ===================== HESAP ===================== -->
+<section id="v-profil" class="view" hidden><div id="profBox" style="margin-top:12px;max-width:640px;margin-left:auto;margin-right:auto"></div></section>
+</main>
+
+<nav id="tabbar" aria-label="Sekmeler">
+  <button data-go="canli" class="on"><svg><use href="#i-pulse"/></svg>Canlı</button>
+  <button data-go="zemin"><svg><use href="#i-build"/></svg>Zemin</button>
+  <button data-go="katalog"><svg><use href="#i-grid"/></svg>Katalog</button>
+  <button data-go="profil"><svg><use href="#i-user"/></svg>Hesabım</button>
+</nav>
+
+<div id="scrim"></div>
+<div id="menu" role="menu"></div>
+<div id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div class="sh"><h3 id="shT"></h3><button class="ibtn" id="shX" aria-label="Kapat"><svg><use href="#i-x"/></svg></button></div><div class="sb" id="shB"></div></div>
+<div id="toast" role="status"></div>
+
+<div id="welcome" hidden>
+  <div class="box">
+    <canvas id="wcv" width="800" height="168"></canvas>
+    <h1>MARMARA PULSE</h1>
+    <p class="sub">Canlı deprem akışı, zemin sıvılaşması ve bina hasarı tahmini — Marmara için.</p>
+    <div class="feat"><div class="ic" style="background:rgba(16,185,129,.18);color:var(--green2)"><svg><use href="#i-pulse"/></svg></div><div><b>Canlı AFAD akışı</b><small>Yakınınızdaki depremde sesli ve görsel uyarı</small></div></div>
+    <div class="feat"><div class="ic" style="background:rgba(59,130,246,.18);color:#93c5fd"><svg><use href="#i-layers"/></svg></div><div><b>Mahalle bazında zemin</b><small>Zemin sınıfı, sıvılaşma ve etüt ihtiyacı</small></div></div>
+    <div class="feat"><div class="ic" style="background:rgba(245,158,11,.18);color:#fcd34d"><svg><use href="#i-build"/></svg></div><div><b>Binanız için batma ve eğilme</b><small>Kat sayısına göre tahmini hasar ve önlemler</small></div></div>
+    <div id="wAuth" class="stk"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const SEGMENTS = [
+  {id:'ganos', n:'Ganos (Saros–Gaziköy)', rate:20, last:1912, lastEq:'9 Ağustos 1912 Mürefte–Şarköy (Mw 7.3)', ll:[[40.55,26.40],[40.62,26.80],[40.72,27.10],[40.80,27.40]]},
+  {id:'tekirdag', n:'Tekirdağ Havzası', rate:18, last:1766, lastEq:'5 Ağustos 1766 (M~7.4, tarihsel)', ll:[[40.80,27.40],[40.82,27.75],[40.82,28.05]]},
+  {id:'orta', n:'Orta Marmara (Kumburgaz)', rate:17, last:1766, lastEq:'22 Mayıs 1766 (M~7.1, tarihsel)', ll:[[40.82,28.05],[40.86,28.35],[40.87,28.60]], note:'2019 Silivri (Mw 5.8) ve 2025 Silivri açıkları (Mw 6.2) depremleri bu kesimin yakınında oldu. Kesim kilitli kabul ediliyor ve sismik boşluk olarak izleniyor.'},
+  {id:'adalar', n:'Adalar (Prens Adaları)', rate:18, last:1766, lastEq:'22 Mayıs 1766 (M~7.1, tarihsel; 1894 kısmi olabilir)', ll:[[40.87,28.60],[40.85,28.90],[40.80,29.12],[40.74,29.35]], note:'GPS ölçümleri bu kesimin kilitli olduğunu ve gerilim biriktirdiğini gösteriyor (Ergintav vd. 2014).'},
+  {id:'izmit', n:'İzmit (Hersek–Sapanca)', rate:24, last:1999, lastEq:'17 Ağustos 1999 Gölcük (Mw 7.6)', ll:[[40.74,29.35],[40.72,29.55],[40.73,29.80],[40.72,30.00],[40.70,30.27]]},
+  {id:'karadere', n:'Sapanca–Akyazı (Karadere)', rate:22, last:1999, lastEq:'17 Ağustos 1999 Gölcük (Mw 7.6)', ll:[[40.70,30.27],[40.70,30.55],[40.73,30.80],[40.78,31.00]]},
+  {id:'duzce', n:'Düzce', rate:20, last:1999, lastEq:'12 Kasım 1999 Düzce (Mw 7.2)', ll:[[40.78,31.00],[40.80,31.20],[40.77,31.45],[40.75,31.65]]},
+  {id:'mudurnu', n:'Mudurnu Vadisi (Dokurcun–Abant)', rate:10, last:1967, lastEq:'22 Temmuz 1967 Mudurnu (Mw 7.2)', ll:[[40.68,30.45],[40.60,30.65],[40.55,30.85],[40.60,31.10],[40.66,31.35]]},
+  {id:'hendek', n:'Hendek–Çilimli', rate:4, last:1943, lastEq:'20 Haziran 1943 Adapazarı–Hendek (Mw 6.6)', ll:[[40.79,30.62],[40.83,30.85],[40.86,31.02]]},
+  {id:'iznik', n:'Geyve–İznik (Güney Kol)', rate:4, last:null, lastEq:'Tarihsel kayıt belirsiz (1065 İznik depremi ile ilişkilendirilir)', ll:[[40.52,30.22],[40.47,29.95],[40.43,29.62],[40.40,29.35],[40.38,29.10]]},
+  {id:'gemlik', n:'Gemlik–Bandırma (Güney Marmara)', rate:5, last:null, lastEq:'Tarihsel kayıt belirsiz', ll:[[40.38,29.10],[40.40,28.60],[40.36,28.10]]},
+  {id:'gonen', n:'Yenice–Gönen', rate:5, last:1953, lastEq:'18 Mart 1953 Yenice–Gönen (Mw 7.2)', ll:[[40.20,27.90],[40.10,27.50],[40.02,27.15]]}
+];
+const DISTRICTS = [
+  // Sakarya
+  ['Sakarya','Adapazarı',40.780,30.403,'hi','Sakarya Nehri alüvyon ovası; 1999\'da yaygın sıvılaşma ve bina batması görüldü.'],
+  ['Sakarya','Serdivan',40.763,30.360,'mid','Güneyi tepelik ve sağlam, kuzeyi ovaya geçiş.'],
+  ['Sakarya','Erenler',40.756,30.416,'hi','Ova tabanında genç alüvyon, yeraltı suyu sığ.'],
+  ['Sakarya','Arifiye',40.712,30.360,'hi','Sapanca–Adapazarı arasındaki alüvyon koridor; KAF\'a çok yakın.'],
+  ['Sakarya','Sapanca',40.691,30.268,'mid','Göl kenarı göl çökelleri yumuşak, yamaçlar sağlam.'],
+  ['Sakarya','Akyazı',40.684,30.625,'hi','Akyazı ovası alüvyonu; KAF ve Mudurnu kolu arasında. 1967 ve 1999\'da hasar.'],
+  ['Sakarya','Hendek',40.799,30.749,'mid','Ova ile tepe geçişi; Hendek fay kolu yakında.'],
+  ['Sakarya','Karasu',41.097,30.692,'hi','Kıyı kumu ve delta çökelleri; sıvılaşmaya duyarlı.'],
+  ['Sakarya','Kocaali',41.054,30.853,'mid','Kıyı şeridi yumuşak, iç kesim sağlam.'],
+  ['Sakarya','Ferizli',40.940,30.485,'hi','Sakarya ovası kuzey uzantısı alüvyon.'],
+  ['Sakarya','Söğütlü',40.905,30.474,'hi','Ova tabanı alüvyon.'],
+  ['Sakarya','Karapürçek',40.643,30.540,'mid','Ova kenarı, yamaç molozu.'],
+  ['Sakarya','Geyve',40.508,30.293,'mid','Sakarya vadisi alüvyonu ve sağlam yamaçlar; güney kol yakında.'],
+  ['Sakarya','Pamukova',40.508,30.168,'hi','Sakarya vadisi tabanında genç alüvyon.'],
+  ['Sakarya','Taraklı',40.397,30.493,'lo','Dağlık, sağlam kaya birimleri.'],
+  ['Sakarya','Kaynarca',41.033,30.308,'mid','Tepelik, yer yer alüvyon.'],
+  // Kocaeli
+  ['Kocaeli','İzmit',40.766,29.940,'mid','Körfez kıyısı dolgu ve alüvyon yumuşak, kuzey yamaçlar sağlam.'],
+  ['Kocaeli','Gölcük',40.717,29.820,'hi','Kıyı alüvyonu; 1999\'da kıyı çökmesi ve ağır hasar.'],
+  ['Kocaeli','Başiskele',40.715,29.920,'hi','Körfez güney kıyısı alüvyon delta.'],
+  ['Kocaeli','Kartepe',40.753,30.030,'mid','Ova ile yamaç geçişi.'],
+  ['Kocaeli','Körfez',40.776,29.737,'mid','Kıyı dolguları yumuşak.'],
+  ['Kocaeli','Derince',40.756,29.830,'mid','Kıyı dolgusu ve yamaç.'],
+  ['Kocaeli','Gebze',40.802,29.430,'lo','Çoğunlukla sağlam Paleozoyik birimler.'],
+  ['Kocaeli','Darıca',40.773,29.400,'mid','Kıyı kesimi yumuşak.'],
+  ['Kocaeli','Dilovası',40.780,29.540,'mid','Vadi tabanı alüvyon.'],
+  ['Kocaeli','Çayırova',40.818,29.372,'lo','Sağlam birimler.'],
+  ['Kocaeli','Karamürsel',40.692,29.615,'mid','Kıyı alüvyonu ve yamaç.'],
+  ['Kocaeli','Kandıra',41.071,30.153,'lo','Karadeniz iç kesimi, sağlam.'],
+  // Düzce
+  ['Düzce','Merkez',40.843,31.157,'hi','Düzce ovası alüvyonu; 1999 Düzce depreminde ağır hasar.'],
+  ['Düzce','Gölyaka',40.778,30.995,'hi','Efteni gölü çevresi yumuşak çökel; 2022 Mw 5.9 merkez üssü.'],
+  ['Düzce','Kaynaşlı',40.774,31.310,'mid','Vadi tabanı ve yamaç.'],
+  ['Düzce','Cumayeri',40.874,30.950,'mid','Ova kenarı.'],
+  ['Düzce','Akçakoca',41.087,31.117,'mid','Kıyı kesimi yumuşak, iç kesim sağlam.'],
+  // İstanbul (seçili)
+  ['İstanbul','Avcılar',40.979,28.721,'hi','Zayıf killi birimler ve heyelan; 1999\'da uzak olmasına rağmen hasar.'],
+  ['İstanbul','Küçükçekmece',40.992,28.771,'mid','Göl kenarı yumuşak, kuzeyi sağlam.'],
+  ['İstanbul','Bakırköy',40.980,28.874,'mid','Kıyı kesiminde alüvyon ve dolgu.'],
+  ['İstanbul','Zeytinburnu',40.994,28.904,'hi','Kıyı dolgusu ve genç çökeller.'],
+  ['İstanbul','Fatih',41.019,28.940,'mid','Tarihî yarımada; yer yer kalın yapay dolgu.'],
+  ['İstanbul','Esenyurt',41.034,28.677,'mid','Tersiyer kil ve kum birimleri.'],
+  ['İstanbul','Büyükçekmece',41.021,28.585,'hi','Göl ve kıyı çökelleri.'],
+  ['İstanbul','Silivri',41.074,28.247,'mid','Kıyı kesimi yumuşak; Marmara fayına yakın.'],
+  ['İstanbul','Kadıköy',40.990,29.027,'lo','Çoğunlukla sağlam Paleozoyik kaya.'],
+  ['İstanbul','Üsküdar',41.023,29.015,'lo','Sağlam kaya.'],
+  ['İstanbul','Beşiktaş',41.043,29.007,'lo','Sağlam kaya.'],
+  ['İstanbul','Sarıyer',41.167,29.050,'lo','Sağlam volkanik ve Paleozoyik birimler.'],
+  ['İstanbul','Kartal',40.889,29.187,'mid','Kıyı dolgusu; Adalar segmentine yakın.'],
+  ['İstanbul','Pendik',40.877,29.258,'mid','Kıyı kesimi yumuşak.'],
+  ['İstanbul','Tuzla',40.816,29.301,'mid','Kıyı dolgusu; Adalar segmentine yakın.'],
+  ['İstanbul','Adalar',40.874,29.091,'lo','Sağlam kaya; fay hattına en yakın yerleşim.'],
+  // Diğer
+  ['Yalova','Merkez',40.655,29.273,'mid','Kıyı alüvyonu; KAF yakın.'],
+  ['Yalova','Çınarcık',40.642,29.120,'mid','Kıyı kesimi yumuşak; Çınarcık havzası yakın.'],
+  ['Bursa','Gemlik',40.431,29.155,'hi','Körfez kıyısı alüvyon.'],
+  ['Bursa','Osmangazi',40.196,29.060,'mid','Bursa ovası kenarı.'],
+  ['Bursa','Nilüfer',40.214,28.986,'mid','Ova alüvyonu ve teras.'],
+  ['Bolu','Merkez',40.732,31.608,'hi','Bolu ovası alüvyonu; KAF ana kolu yakın.'],
+  ['Tekirdağ','Süleymanpaşa',40.978,27.511,'mid','Kıyı kesimi; Ganos fayına yakın.'],
+  ['Balıkesir','Bandırma',40.352,27.977,'mid','Kıyı kesimi.'],
+  ['Balıkesir','Gönen',40.104,27.654,'hi','Gönen ovası alüvyonu; 1953 kırığı yakın.'],
+  ['Çanakkale','Merkez',40.155,26.414,'mid','Kıyı alüvyonu.']
+];
+const AKY_BACKUP = 'Akbalık,Alaağaç,Altındere Cumhuriyet,Altındere Gündoğan,Altındere Osmanağa,Ballıkaya,Batakköy,Bedil Kazancı,Bedilkadirbey,Bediltahirbey,Beldibi,Bıçkıdere,Boztepe,Buğdaylı,Çakıroğlu,Çatalköprü,Çıldırlar,Cumhuriyet,Dedeler,Dokurcun Çaylar Yeni,Dokurcun Çengeller,Dokurcun Kuloğlu,Durmuşlar,Düzyazı,Erdoğdu,Eskibedil,Fatih,Gazi Süleyman Paşa,Gebeş,Gökçeler,Güvençler,Güzlek,Hanyatak,Harunusta,Hasanbey,Hastahane,Haydarlar,İnönü,Kabakulak,Karaçalılık,Kepekli,Kızılcıkorman,Konuralp,Küçücek Cumhuriyet,Küçücek İstiklal,Kumköprü,Kuzuluk Ortamahalle,Kuzuluk Şose,Kuzuluk Topçusırtı,Madenler,Mansurlar,Merkezyeniköy,Ömercikler,Osmanbey,Pazarköy,Reşadiye,Salihiye,Şerefiye,Seyfeler,Sukenarı,Taşağıl,Taşburun,Taşyatak,Topağaç,Türkormanköy,Uzunçınar,Vakıf,Yağcılar,Yahyalı,Yeni,Yenidoğan,Yeniorman,Yongalık,Yörükyeri,Yunus Emre,Yuvalak'.split(',');
+
+const SOURCES = [
+  {g:'Resmî kurumlar', items:[
+    ['AFAD Deprem Dairesi Başkanlığı — Son depremler ve deprem kataloğu','https://deprem.afad.gov.tr/last-earthquakes','Canlı deprem listesi (birincil kaynak) ve 2011–2026 kataloğu'],
+    ['AFAD Türkiye Deprem Tehlike Haritası (TDTH)','https://tdth.afad.gov.tr','Konumunuz için resmî yer hareketi değerlerini sorgulamak için'],
+    ['Boğaziçi Üniversitesi Kandilli Rasathanesi ve Deprem Araştırma Enstitüsü (KRDAE)','http://www.koeri.boun.edu.tr/scripts/lst0.asp','İkinci bağımsız deprem kaynağı; EMSC üzerinden "ISK" ajans kodu ile alınır'],
+    ['MTA Genel Müdürlüğü — Yerbilimleri Harita Görüntüleyici (Diri Fay Haritası)','https://yerbilimleri.mta.gov.tr','Resmî diri fay hatları ve jeoloji haritaları'],
+    ['Çevre, Şehircilik ve İklim Değişikliği Bakanlığı — Türkiye Bina Deprem Yönetmeliği (TBDY 2018)','https://www.resmigazete.gov.tr/eskiler/2018/03/20180318M1-2.htm','Zemin sınıfları ZA–ZF ve Vs30 sınırları'],
+    ['İçişleri Bakanlığı / TÜİK Adrese Dayalı Nüfus Kayıt Sistemi','https://www.tuik.gov.tr','Resmî il, ilçe ve mahalle listeleri'],
+    ['Sakarya Valiliği İl Afet ve Acil Durum Müdürlüğü — İl Afet Risk Azaltma Planı (İRAP)','https://sakarya.afad.gov.tr','Sakarya\'ya özgü zemin ve risk değerlendirmeleri'],
+    ['İstanbul Büyükşehir Belediyesi — Deprem Risk Yönetimi ve Kentsel İyileştirme','https://depremzemin.ibb.istanbul','İstanbul mikrobölgeleme ve zemin çalışmaları']
+  ]},
+  {g:'Uluslararası veri merkezleri', items:[
+    ['EMSC — Avrupa-Akdeniz Sismoloji Merkezi (FDSN)','https://www.seismicportal.eu','AFAD\'a erişilemezse yedek canlı veri ve katalog'],
+    ['USGS — ABD Jeoloji Araştırmaları Kurumu, Deprem Programı','https://earthquake.usgs.gov','Üçüncü yedek kaynak ve M ≥ 4 küresel veri'],
+    ['GEM Vakfı — Küresel Diri Fay Veri Tabanı','https://github.com/GEMScienceTools/gem-global-active-faults','Haritadaki ayrıntılı fay çizgileri'],
+    ['Copernicus DEM (Open-Meteo Elevation API üzerinden)','https://open-meteo.com/en/docs/elevation-api','Rakım ve eğim (Vs30 tahmini için)'],
+    ['Macrostrat Jeoloji Veri Tabanı','https://macrostrat.org','Noktasal jeolojik birim ve litoloji'],
+    ['OpenStreetMap / Nominatim / Overpass','https://www.openstreetmap.org','Adres arama ve mahalle koordinatları'],
+    ['TürkiyeAPI (resmî listelerden derlenmiş il–ilçe–mahalle verisi)','https://turkiyeapi.dev','Mahalle ve köy adları']
+  ]},
+  {g:'Bilimsel yöntemler (hakemli yayınlar)', items:[
+    ['Wald, D. J. & Allen, T. I. (2007). Topographic slope as a proxy for seismic site conditions and amplification. BSSA 97(5).','https://doi.org/10.1785/0120060267','Eğimden Vs30 tahmini'],
+    ['Gardner, J. K. & Knopoff, L. (1974). Is the sequence of earthquakes in Southern California, with aftershocks removed, Poissonian? BSSA 64(5).','https://doi.org/10.1785/BSSA0640051363','Artçı deprem zaman-mesafe pencereleri'],
+    ['Reasenberg, P. A. & Jones, L. M. (1989). Earthquake hazard after a mainshock in California. Science 243.','https://doi.org/10.1126/science.243.4895.1173','Artçı deprem olasılığı'],
+    ['Båth, M. (1965). Lateral inhomogeneities of the upper mantle. Tectonophysics 2.','https://doi.org/10.1016/0040-1951(65)90003-X','En büyük artçı ≈ M − 1,2'],
+    ['Aki, K. (1965). Maximum likelihood estimate of b in the formula log N = a − bM. Bull. Earthq. Res. Inst. 43.','https://repository.dl.itc.u-tokyo.ac.jp/records/33789','b-değeri hesabı'],
+    ['Hanks, T. C. & Kanamori, H. (1979). A moment magnitude scale. JGR 84(B5).','https://doi.org/10.1029/JB084iB05p02348','Mw ↔ sismik moment'],
+    ['Stein, R. S., Barka, A. A. & Dieterich, J. H. (1997). Progressive failure on the North Anatolian fault since 1939 by earthquake stress triggering. GJI 128.','https://doi.org/10.1111/j.1365-246X.1997.tb05321.x','KAF deprem göçü ve gerilim aktarımı'],
+    ['Reilinger, R. vd. (2006). GPS constraints on continental deformation in the Africa-Arabia-Eurasia zone. JGR 111.','https://doi.org/10.1029/2005JB004051','Yıllık kayma hızları'],
+    ['Ergintav, S. vd. (2014). Istanbul\'s earthquake hot spots: Geodetic constraints on strain accumulation along faults in the Marmara seismic gap. GRL 41.','https://doi.org/10.1002/2014GL060985','Marmara segmentlerinin kilitlilik durumu'],
+    ['Youd, T. L. & Perkins, D. M. (1978). Mapping liquefaction-induced ground failure potential. J. Geotech. Eng. Div. 104.','https://doi.org/10.1061/AJGEB6.0000612','Sıvılaşma duyarlılığı'],
+    ['Allen, R. M. & Melgar, D. (2019). Earthquake Early Warning: Advances, Scientific Challenges, and Societal Needs. Annu. Rev. Earth Planet. Sci. 47.','https://doi.org/10.1146/annurev-earth-053018-060457','Erken uyarı sistemleri'],
+    ['Kong, Q., Allen, R. M., Schreier, L. & Kwon, Y.-W. (2016). MyShake: A smartphone seismic network for earthquake early warning and beyond. Science Advances 2(2).','https://doi.org/10.1126/sciadv.1501055','Telefon ivmeölçeri ile deprem algılama'],
+    ['Finazzi, F. (2016). The Earthquake Network Project: Toward a crowdsourced smartphone-based earthquake early warning system. BSSA 106(3).','https://doi.org/10.1785/0120150354','Kitle kaynaklı telefon ağı']
+  ]}
+];
+/* ---- Ek ilçeler: Marmara'nın kalan illeri (ilçe merkezi koordinatları yaklaşık; ön sınıf jeoloji haritalarına göre genel) ---- */
+const GEN = {
+  hi:'Genç alüvyon, delta veya göl çökelleri; yeraltı suyu sığ olabilir.',
+  mid:'Kıyı dolgusu, ova–yamaç geçişi veya orta sıkı çökeller.',
+  lo:'Çoğunlukla sağlam kaya veya çok sıkı birimler.'
+};
+[
+ ['İstanbul','Beylikdüzü',41.002,28.641,'mid'],['İstanbul','Başakşehir',41.093,28.802,'mid'],['İstanbul','Bahçelievler',41.000,28.860,'mid'],
+ ['İstanbul','Bağcılar',41.039,28.857,'mid'],['İstanbul','Güngören',41.022,28.875,'mid'],['İstanbul','Esenler',41.043,28.875,'mid'],
+ ['İstanbul','Gaziosmanpaşa',41.060,28.915,'mid'],['İstanbul','Eyüpsultan',41.047,28.934,'mid'],['İstanbul','Beyoğlu',41.037,28.977,'mid'],
+ ['İstanbul','Şişli',41.060,28.987,'lo'],['İstanbul','Kâğıthane',41.080,28.970,'mid'],['İstanbul','Bayrampaşa',41.035,28.910,'mid'],
+ ['İstanbul','Sultangazi',41.107,28.867,'mid'],['İstanbul','Arnavutköy',41.185,28.740,'mid'],['İstanbul','Çatalca',41.143,28.460,'mid'],
+ ['İstanbul','Ataşehir',40.990,29.120,'mid'],['İstanbul','Maltepe',40.935,29.130,'mid'],['İstanbul','Sancaktepe',41.000,29.230,'lo'],
+ ['İstanbul','Sultanbeyli',40.970,29.270,'mid'],['İstanbul','Çekmeköy',41.030,29.200,'lo'],['İstanbul','Ümraniye',41.020,29.120,'lo'],
+ ['İstanbul','Beykoz',41.130,29.100,'lo'],['İstanbul','Şile',41.175,29.610,'lo'],
+ ['Tekirdağ','Çorlu',41.159,27.800,'mid'],['Tekirdağ','Çerkezköy',41.285,28.000,'mid'],['Tekirdağ','Şarköy',40.612,27.114,'mid'],
+ ['Tekirdağ','Malkara',40.890,26.900,'lo'],['Tekirdağ','Hayrabolu',41.210,27.100,'mid'],['Tekirdağ','Marmaraereğlisi',40.970,27.960,'mid'],
+ ['Tekirdağ','Muratlı',41.170,27.500,'mid'],['Tekirdağ','Saray',41.440,27.920,'lo'],['Tekirdağ','Kapaklı',41.330,27.980,'mid'],
+ ['Kırklareli','Merkez',41.735,27.225,'mid'],['Kırklareli','Lüleburgaz',41.400,27.350,'mid'],['Kırklareli','Babaeski',41.430,27.090,'mid'],
+ ['Kırklareli','Vize',41.570,27.770,'lo'],['Kırklareli','Pınarhisar',41.620,27.520,'lo'],
+ ['Edirne','Merkez',41.677,26.556,'hi'],['Edirne','Keşan',40.857,26.630,'mid'],['Edirne','Uzunköprü',41.267,26.690,'hi'],
+ ['Edirne','Enez',40.720,26.080,'hi'],['Edirne','İpsala',40.920,26.380,'hi'],['Edirne','Havsa',41.550,26.820,'mid'],
+ ['Çanakkale','Gelibolu',40.410,26.670,'mid'],['Çanakkale','Biga',40.230,27.240,'mid'],['Çanakkale','Çan',40.030,27.050,'lo'],
+ ['Çanakkale','Lapseki',40.343,26.686,'mid'],['Çanakkale','Ezine',39.790,26.340,'mid'],['Çanakkale','Eceabat',40.185,26.357,'lo'],
+ ['Çanakkale','Ayvacık',39.600,26.400,'lo'],['Çanakkale','Bayramiç',39.810,26.610,'lo'],
+ ['Balıkesir','Edremit',39.600,27.020,'hi'],['Balıkesir','Burhaniye',39.500,26.970,'hi'],['Balıkesir','Ayvalık',39.320,26.690,'mid'],
+ ['Balıkesir','Susurluk',39.910,28.160,'hi'],['Balıkesir','Karesi',39.650,27.890,'mid'],['Balıkesir','Erdek',40.395,27.790,'mid'],
+ ['Balıkesir','Manyas',40.040,27.970,'hi'],['Balıkesir','Sındırgı',39.240,28.180,'mid'],['Balıkesir','Bigadiç',39.390,28.130,'mid'],
+ ['Bursa','İnegöl',40.080,29.510,'mid'],['Bursa','Mudanya',40.375,28.880,'mid'],['Bursa','Karacabey',40.210,28.360,'hi'],
+ ['Bursa','Mustafakemalpaşa',40.036,28.410,'hi'],['Bursa','Yıldırım',40.190,29.100,'mid'],['Bursa','İznik',40.430,29.720,'hi'],
+ ['Bursa','Orhangazi',40.490,29.310,'hi'],['Bursa','Gürsu',40.220,29.190,'mid'],['Bursa','Kestel',40.200,29.210,'mid'],['Bursa','Orhaneli',39.900,28.990,'lo'],
+ ['Yalova','Altınova',40.700,29.510,'hi'],['Yalova','Çiftlikköy',40.660,29.320,'mid'],['Yalova','Termal',40.610,29.180,'lo'],['Yalova','Armutlu',40.520,28.830,'lo'],
+ ['Bilecik','Merkez',40.150,29.980,'lo'],['Bilecik','Bozüyük',39.910,30.040,'mid'],['Bilecik','Söğüt',40.020,30.180,'lo'],
+ ['Bilecik','Osmaneli',40.360,30.000,'mid'],['Bilecik','Gölpazarı',40.280,30.310,'lo'],['Bilecik','Pazaryeri',40.000,29.900,'lo'],
+ ['Düzce','Çilimli',40.900,31.050,'mid'],['Düzce','Gümüşova',40.860,30.940,'mid'],['Düzce','Yığılca',40.960,31.450,'lo'],
+ ['Bolu','Mudurnu',40.470,31.180,'lo'],['Bolu','Gerede',40.800,32.200,'mid'],['Bolu','Göynük',40.400,30.790,'lo']
+].forEach(a=>{ if(!DISTRICTS.some(d=>d[0]===a[0]&&d[1]===a[1])) DISTRICTS.push([a[0],a[1],a[2],a[3],a[4],GEN[a[4]]]); });
+
+const PROVINCE_CODES = [[34,'İstanbul'],[41,'Kocaeli'],[54,'Sakarya'],[81,'Düzce'],[77,'Yalova'],[16,'Bursa'],[11,'Bilecik'],
+  [10,'Balıkesir'],[17,'Çanakkale'],[59,'Tekirdağ'],[39,'Kırklareli'],[22,'Edirne'],[14,'Bolu']];
+
+/* Ek kaynaklar (zemin ve bina modülü) */
+SOURCES.push({g:'Zemin ve bina modülü — yöntemler', items:[
+  ['Boulanger, R. W. & Idriss, I. M. (2014). CPT and SPT based liquefaction triggering procedures. UC Davis Report UCD/CGM-14/01.','https://faculty.engineering.ucdavis.edu/boulanger/','SPT tabanlı sıvılaşma direnci (CRR) ve güvenlik katsayısı (FS)'],
+  ['Iwasaki, T. vd. (1978). A practical method for assessing soil liquefaction potential based on case studies at various sites in Japan. 2nd Int. Conf. Microzonation.','https://www.scholar.google.com/scholar?q=Iwasaki+1978+liquefaction+potential+index','Sıvılaşma potansiyeli indeksi (LPI)'],
+  ['Zhang, G., Robertson, P. K. & Brachman, R. W. I. (2002). Estimating liquefaction-induced ground settlements from CPT for level ground. Can. Geotech. J. 39.','https://doi.org/10.1139/t02-027','Düz zeminde sıvılaşma kaynaklı oturma'],
+  ['Bray, J. D. & Dashti, S. (2014). Liquefaction-induced building movements. Bull. Earthquake Eng. 12.','https://doi.org/10.1007/s10518-014-9619-8','Sıvılaşan zeminde bina batması ve eğilmesi (yarı-ampirik model dayanağı)'],
+  ['Karamitros, D. K., Bouckovalas, G. D. & Chaloulos, Y. K. (2013). Insight into the seismic liquefaction performance of shallow foundations. JGGE 139(4).','https://doi.org/10.1061/(ASCE)GT.1943-5606.0000797','Sığ temellerde batma mekanizması'],
+  ['Bakır, B. S., Sucuoğlu, H. & Yılmaz, T. (2002). An overview of local site effects and the associated building damage in Adapazarı during the 17 August 1999 İzmit earthquake. BSSA 92(1).','https://doi.org/10.1785/0120000821','1999 Adapazarı gözlemleri (batma/yan yatma mertebeleri)'],
+  ['Campbell, K. W. (1997). Empirical near-source attenuation relationships for horizontal and vertical components of PGA, PGV, PGD. Seismol. Res. Lett. 68.','https://doi.org/10.1785/gssrl.68.1.154','Yaklaşık en büyük yer ivmesi (PGA) azalım ilişkisi'],
+  ['Wald, D. J. vd. (1999). Relationships between PGA, PGV and Modified Mercalli Intensity in California. Earthquake Spectra 15(3).','https://doi.org/10.1193/1.1586058','PGA ↔ Mercalli şiddeti dönüşümü'],
+  ['Youd, T. L. vd. (2001). Liquefaction resistance of soils: summary report from the 1996 NCEER and 1998 NCEER/NSF workshops. JGGE 127(10).','https://doi.org/10.1061/(ASCE)1090-0241(2001)127:10(817)','Sıvılaşma değerlendirme esasları'],
+  ['6306 sayılı Afet Riski Altındaki Alanların Dönüştürülmesi Hakkında Kanun — lisanslı kuruluşlarca bina risk tespiti','https://csb.gov.tr','Mevcut bina için resmî risk tespiti yolu']
+]});
+
+/* =====================================================================
+   MARMARA PULSE — istemci kodu
+   1) Ortak yardımcılar  2) Canlı akış (AFAD)  3) Zemin ve bina  4) Katalog  5) Hesap
+   ===================================================================== */
+const CONFIG = {
+  GOOGLE_CLIENT_ID: ''   // İsteğe bağlı: Google ile giriş için OAuth "Web" istemci kimliği (README.md'de anlatılır)
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const store = {
+  get(k, d = null) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } },
+  del(k) { try { localStorage.removeItem(k); } catch { } }
+};
+const HAS_L = typeof L !== 'undefined' && L && typeof L.map === 'function';
+const YEAR = new Date().getFullYear();
+const icon = n => `<svg><use href="#i-${n}"/></svg>`;
+const norm = t => String(t || '').toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/â/g, 'a').replace(/î/g, 'i').replace(/û/g, 'u');
+const nkey = t => norm(t).replace(/\b(mahallesi|mahalle|mah\.?|koyu|koy|belde|beldesi)\b/g, '').replace(/[^a-z0-9]/g, '');
+function kmD(la1, lo1, la2, lo2) {
+  const r = x => x * Math.PI / 180, dl = r(la2 - la1), dn = r(lo2 - lo1);
+  const a = Math.sin(dl / 2) ** 2 + Math.cos(r(la1)) * Math.cos(r(la2)) * Math.sin(dn / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(a));
+}
+/* nokta–doğru parçası uzaklığı (yerel düzlem yaklaşımı) → {d km, pt:[lat,lon]} */
+function segDist(p, a, b) {
+  const kx = 111.32 * Math.cos(p[0] * Math.PI / 180), ky = 110.57;
+  const ax = (a[1] - p[1]) * kx, ay = (a[0] - p[0]) * ky, bx = (b[1] - p[1]) * kx, by = (b[0] - p[0]) * ky;
+  const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+  let t = l2 ? -(ax * dx + ay * dy) / l2 : 0; t = clamp(t, 0, 1);
+  const x = ax + t * dx, y = ay + t * dy;
+  return { d: Math.hypot(x, y), pt: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] };
+}
+async function getJSON(url, ms = 12000) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(ms), headers: { Accept: 'application/json' } });
+  if (!r.ok) throw Error('HTTP ' + r.status);
+  return r.json();
+}
+let toastT;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200); }
+
+/* ---------- Alt sayfa (sheet) ve menü ---------- */
+let sheetOpen = false;
+function openSheet(title, html, after) {
+  $('shT').textContent = title; $('shB').innerHTML = html; $('shB').scrollTop = 0;
+  $('sheet').classList.add('on'); $('scrim').classList.add('on'); sheetOpen = true; closeMenu(true);
+  after && after($('shB'));
+}
+function closeSheet() { $('sheet').classList.remove('on'); sheetOpen = false; if (!$('menu').classList.contains('on')) $('scrim').classList.remove('on'); }
+function openMenu() {
+  const n = simList().length;
+  $('menu').innerHTML = `
+    <button data-m="katalog">${icon('grid')}Simülasyon kataloğu${n ? `<span class="cnt">${n}</span>` : ''}</button>
+    <button data-m="zemin">${icon('build')}Zemin ve bina analizi</button>
+    <button data-m="profil">${icon('user')}Hesabım ve oturum</button><hr>
+    <button data-m="yontem">${icon('info')}Yöntem ve sınırlar</button>
+    <button data-m="kaynak">${icon('book')}Kaynakça</button>
+    <button data-m="ev">${icon('target')}Ana ekrana ekle</button>
+    ${session ? `<hr><button data-m="out">${icon('out')}Çıkış yap</button>` : ''}`;
+  $('menu').classList.add('on'); $('scrim').classList.add('on');
+}
+function closeMenu(keepScrim) { $('menu').classList.remove('on'); if (!keepScrim && !sheetOpen) $('scrim').classList.remove('on'); }
+$('menuBtn').onclick = e => { e.stopPropagation(); $('menu').classList.contains('on') ? closeMenu() : openMenu(); };
+$('scrim').onclick = () => { closeMenu(); closeSheet(); };
+$('shX').onclick = closeSheet;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenu(); closeSheet(); } });
+$('menu').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; const m = b.dataset.m; closeMenu();
+  if (m === 'katalog' || m === 'zemin' || m === 'profil') go(m);
+  else if (m === 'kaynak') showSources();
+  else if (m === 'yontem') showMethod();
+  else if (m === 'ev') showInstall();
+  else if (m === 'out') signOut();
+};
+
+/* ---------- "?" açıklamaları ---------- */
+const HELP = {
+  konum: ['Konum', 'Analizin yapılacağı nokta.', 'Zemin ve fay uzaklığı bu noktaya göre hesaplanır.', 'İl–ilçe seçin, mahalle/adres arayın, "Konumumu bul" ile GPS kullanın ya da haritaya dokunun. Binanızın bulunduğu noktayı seçmek sonucu en çok iyileştirir.'],
+  tbdy: ['Zemin sınıfı (TBDY 2018)', 'Türkiye Bina Deprem Yönetmeliği\'nin zeminleri ZA (sağlam kaya) – ZE (yumuşak zemin) arasında sınıflaması; ZF özel inceleme gerektirir (sıvılaşabilir zemin).', 'Yumuşak zemin sarsıntıyı büyütür ve sıvılaşabilir. Sınıf, bina tasarım ivmesini belirler.', 'Otomatiktir. Elinizde jeofizik (Vs30) veya sondaj raporu varsa "Zemin profilini düzenle" bölümünden katmanları girin.'],
+  vs30: ['Vs30', 'Yüzeyden 30 m derinliğe kadar kayma dalgası hızının ortalaması (m/sn).', 'Zeminin ne kadar sert olduğunu gösterir: düşük Vs30 = yumuşak zemin = daha çok sarsıntı.', 'Burada arazi eğiminden tahmin edilir (Wald & Allen 2007). Ölçüm değil, yaklaşık değerdir.'],
+  gw: ['Yeraltı suyu derinliği', 'Zemin yüzeyinden yeraltı su tablasına kadar mesafe (m).', 'Su tablası ne kadar sığsa, gevşek kum o kadar kolay sıvılaşır. Kuru zemin sıvılaşmaz.', 'Kuyu veya sondaj raporundan okunur. Bilmiyorsanız önerilen değeri bırakın; ova ve kıyıda genelde 1–3 m\'dir.'],
+  spt: ['SPT N değeri', 'Standart penetrasyon deneyinde bir borunun 30 cm çakılması için gereken darbe sayısı.', 'Zeminin sıkılığını gösterir: N < 10 gevşek, N > 30 sıkı. Gevşek ve sulu kumda sıvılaşma beklenir.', 'Sondaj raporundaki "N" veya "N60" sütunundan. "İnce %" 0,075 mm elekten geçen oran, "Kil" ise plastik killi katman işaretidir (kil sıvılaşmaz).'],
+  mw: ['Büyüklük (Mw) ve senaryo', 'Depremin moment büyüklüğü. Her 1 birim artış yaklaşık 32 kat enerji demektir.', 'Büyüklük ve fay uzaklığı, konumunuzdaki sarsıntıyı (PGA) ve süresini belirler.', 'Bir fay segmenti seçerseniz büyüklük, kırılma uzunluğundan (Wells & Coppersmith 1994) önerilir ve uzaklık otomatik hesaplanır. "Özel" ile kendiniz yazın.'],
+  pga: ['PGA (en büyük yer ivmesi)', 'Zemin sarsılırken ulaşılan en büyük ivme; g (yerçekimi) cinsinden. 0,1 g hafif hasar, 0,3 g ve üstü ciddi hasar başlangıcıdır.', 'Sıvılaşma ve bina hasarı hesabının girdisidir.', 'Boş bırakırsanız Campbell (1997) azalım ilişkisi ve zemin büyütmesiyle hesaplanır. AFAD TDTH\'den aldığınız değeri buraya yazabilirsiniz.'],
+  lpi: ['LPI ve sıvılaşma', 'Sıvılaşma Potansiyeli İndeksi (Iwasaki 1978): 0–20 m arasında sıvılaşan katmanların kalınlık ve derinlik ağırlıklı toplamı. 0 çok düşük, 5\'e kadar düşük, 15\'e kadar yüksek, üstü çok yüksek.', 'Yüksek LPI\'da yüzeyde kum kaynaması, zemin akması ve binaların batması görülür (1999 Adapazarı).', 'Girdi gerekmez; zemin profili ve deprem senaryosundan hesaplanır.'],
+  nf: ['Kat sayısı', 'Binanın zemin üstündeki kat adedi.', 'Kat arttıkça zemine gelen yük ve binanın devrilme eğilimi artar; yüksek-dar binalar daha çok yan yatar.', 'Bodrumları saymayın; yalnızca normal katları girin.'],
+  bw: ['Bina genişliği', 'Binanın deprem doğrultusundaki kısa kenar (m).', 'Dar binalar aynı çökmede daha çok eğilir (eğim = fark oturma ÷ genişlik).', 'Planda kısa kenarı metre cinsinden girin.'],
+  era: ['Yapım yılı', 'Yönetmelik dönemi: 1975, 1998 ve 2018 deprem yönetmelikleri belirgin kırılma noktalarıdır.', 'Eski binalar aynı sarsıntıda çok daha fazla hasar görür; hasar olasılığı buna göre ayarlanır.', 'Ruhsat tarihi ya da tapudaki yapım yılı.'],
+  found: ['Temel türü', 'Binanın yükünü zemine aktaran sistem: yüzeysel (tekil/sürekli), radye (tek plak) veya kazıklı.', 'Kazık yükü sağlam tabakaya indirdiği için sıvılaşmada batmayı büyük ölçüde azaltabilir; radye tek başına sıvılaşmayı önlemez.', 'Projeden veya yapı denetimden öğrenin; bilmiyorsanız "yüzeysel" bırakın.'],
+  impr: ['Hasar azaltma karşılaştırması', 'Aynı deprem ve bina için zemin iyileştirme, drenaj ve kazık gibi önlemlerin sonucu nasıl değiştireceği.', 'Hangi önlemin en çok fayda sağladığını görmenize yarar.', 'Otomatik hesaplanır. Gerçek tasarım için geoteknik mühendisi gerekir.'],
+  slip: ['Yıllık kayma hızı', 'Fayın iki yanının yılda kaç milimetre birbirine göre kaydığı (GPS ölçümleri).', 'Son büyük depremden beri biriken kayma açığı = hız × geçen yıl. Bu birikim bir depremle boşalır.', 'Girdi gerekmez; en yakın fay segmentinden gelir.']
+};
+function helpHTML(k) {
+  const h = HELP[k]; if (!h) return '';
+  return `<div class="hd">Nedir?</div><p>${h[1]}</p><div class="hd">Ne işe yarar?</div><p>${h[2]}</p><div class="hd">Nasıl girilir?</div><p>${h[3]}</p>`;
+}
+document.addEventListener('click', e => { const q = e.target.closest('.q[data-q]'); if (q) { e.preventDefault(); openSheet(HELP[q.dataset.q]?.[0] || 'Açıklama', helpHTML(q.dataset.q)); } });
+
+/* ---------- İleti çubuğu kaydırma gölgesi ---------- */
+addEventListener('scroll', () => $('top').classList.toggle('scrolled', scrollY > 6), { passive: true });
+
+/* =====================================================================
+   2) HARİTA ORTAKLARI
+   ===================================================================== */
+function makeBase(map, chipHost) {
+  if (!HAS_L) return;
+  const dark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { attribution: '© OpenStreetMap · © CARTO', maxZoom: 18, subdomains: 'abcd' });
+  const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 18 });
+  const osmDark = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 18, className: 'dark-tiles' });
+  const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Esri, Maxar, Earthstar Geographics', maxZoom: 18, className: 'sat-tiles' });
+  const bases = { dark, osm, sat }; let cur = null, errs = 0;
+  const use = k => { if (cur) map.removeLayer(bases[cur]); cur = k; bases[k].addTo(map); if (k === 'dark' || k === 'osm' || k === 'sat') store.set('mp_base', k); chipHost && [...chipHost.querySelectorAll('[data-base]')].forEach(c => c.classList.toggle('on', c.dataset.base === k)); };
+  dark.on('tileerror', () => { if (++errs > 8 && cur === 'dark') { bases.dark = osmDark; map.removeLayer(dark); cur = null; osmDark.addTo(map); cur = 'dark'; } });
+  const saved = store.get('mp_base', 'dark'); use(bases[saved] ? saved : 'dark');
+  return { use, get: () => cur };
+}
+function baseChips(host, base) {
+  [['dark', 'Koyu'], ['osm', 'Sokak'], ['sat', 'Uydu']].forEach(([k, n]) => {
+    const b = document.createElement('button'); b.className = 'mchip' + (base.get() === k ? ' on' : ''); b.dataset.base = k; b.textContent = n; b.onclick = () => base.use(k); host.append(b);
+  });
+}
+/* ResizeObserver: gizli sekmede başlatılan harita boyutu doğru kalsın */
+function watchSize(map, el) { if (!HAS_L) return; try { new ResizeObserver(() => map.invalidateSize({ animate: false })).observe(el); } catch { } }
+const faultColor = sg => { if (!sg.last) return '#94a3b8'; const y = YEAR - sg.last; return y > 200 ? '#ef4444' : y > 100 ? '#f59e0b' : y > 40 ? '#fde047' : '#34d399'; };
+function faultPopup(sg) {
+  const dfc = sg.last ? sg.rate * (YEAR - sg.last) / 1000 : null;
+  return `<b>${esc(sg.n)}</b><br>Kayma hızı: <b>${sg.rate} mm/yıl</b><br>Son büyük kırılma: ${esc(sg.lastEq)}${dfc != null ? `<br>Biriken kayma açığı: <b>≈ ${dfc.toFixed(1)} m</b> (${YEAR - sg.last} yıl)` : ''}${sg.note ? `<br><span style="opacity:.8">${esc(sg.note)}</span>` : ''}`;
+}
+function drawFaults(group) {
+  SEGMENTS.forEach(sg => L.polyline(sg.ll, { color: faultColor(sg), weight: 4, opacity: .9, dashArray: sg.rate < 6 ? '6 6' : null, lineCap: 'round' }).bindPopup(faultPopup(sg)).addTo(group));
+}
+const PRIOR_COL = { hi: '#ef4444', mid: '#f59e0b', lo: '#34d399' };
+function nearestFault(p) {
+  let best = null;
+  SEGMENTS.forEach(sg => { for (let i = 1; i < sg.ll.length; i++) { const r = segDist(p, sg.ll[i - 1], sg.ll[i]); if (!best || r.d < best.d) best = { d: r.d, pt: r.pt, sg }; } });
+  return best;
+}
+function nearestDistrict(p, max = 12) {
+  let best = null; DISTRICTS.forEach(d => { const k = kmD(p[0], p[1], d[2], d[3]); if (k < max && (!best || k < best.k)) best = { k, d }; }); return best;
+}
+function segLen(sg) { let s = 0; for (let i = 1; i < sg.ll.length; i++) s += kmD(...sg.ll[i - 1], ...sg.ll[i]); return s; }
+
+/* =====================================================================
+   3) CANLI AKIŞ (AFAD) — sunucudan SSE
+   ===================================================================== */
+const MARMARA = { s: 39.9, n: 41.6, w: 26.0, e: 30.7 };
+let quakes = [], scope = 'mar', lastOk = null, audioCtx = null;
+const inMar = q => q.lat >= MARMARA.s && q.lat <= MARMARA.n && q.lon >= MARMARA.w && q.lon <= MARMARA.e;
+const color = m => m >= 5 ? '#ef4444' : m >= 4 ? '#f59e0b' : m >= 3 ? '#fde047' : '#10b981';
+
+let map = null, layer = null, faultLayer = null, distLayer = null, markers = {}, mapBase = null;
+const mapLayers = { eq: true, fault: true, soil: false };
+function initLiveMap() {
+  if (!HAS_L) { $('map').innerHTML = '<div class="empty">Harita kitaplığı yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.</div>'; return; }
+  map = L.map('map', { zoomControl: true, preferCanvas: true, worldCopyJump: false }).setView([40.7, 28.6], 8);
+  mapBase = makeBase(map, $('mapChips'));
+  layer = L.layerGroup().addTo(map); faultLayer = L.layerGroup(); distLayer = L.layerGroup();
+  drawFaults(faultLayer);
+  DISTRICTS.forEach(d => L.circleMarker([d[2], d[3]], { radius: 6, color: '#fff', weight: 1.5, fillColor: PRIOR_COL[d[4]], fillOpacity: .9 }).bindPopup(`<b>${esc(d[1])}</b> · ${esc(d[0])}<br>Ön zemin sınıfı: <b>${{ hi: 'yumuşak / sıvılaşabilir', mid: 'orta', lo: 'sağlam' }[d[4]]}</b><br><span style="opacity:.8">${esc(d[5])}</span><br><a href="#" onclick="pickDistrict('${esc(d[0])}','${esc(d[1])}');return false">Zemin analizine git →</a>`).addTo(distLayer));
+  const ch = $('mapChips');
+  baseChips(ch, mapBase);
+  [['eq', 'Deprem'], ['fault', 'Faylar'], ['soil', 'Zemin']].forEach(([k, n]) => {
+    const b = document.createElement('button'); b.className = 'mchip' + (mapLayers[k] ? ' on' : ''); b.textContent = n;
+    b.onclick = () => { mapLayers[k] = !mapLayers[k]; b.classList.toggle('on', mapLayers[k]); applyLayers(); }; ch.append(b);
+  });
+  applyLayers(); watchSize(map, $('map'));
+  $('mapHome').onclick = () => map.flyToBounds([[MARMARA.s, MARMARA.w], [MARMARA.n, MARMARA.e]], { duration: .8 });
+}
+function applyLayers() {
+  if (!map) return;
+  [[mapLayers.eq, layer], [mapLayers.fault, faultLayer], [mapLayers.soil, distLayer]].forEach(([on, g]) => { if (on) g.addTo(map); else map.removeLayer(g); });
+}
+const visible = () => quakes.filter(q => scope === 'all' || inMar(q));
+function marker(q) {
+  const m = L.circleMarker([q.lat, q.lon], { radius: 3 + q.mag * 2.6, color: color(q.mag), fillColor: color(q.mag), fillOpacity: .45, weight: 1.5 });
+  m.bindPopup(`<b>M ${q.mag.toFixed(1)}</b> · ${esc(q.place)}<br>Derinlik ${q.depth.toFixed(1)} km<br>${new Date(q.time).toLocaleString('tr-TR')}<br><a href="#" onclick="quakeToScenario('${esc(q.id)}');return false">Bu depremi zemin analizinde dene →</a>`);
+  return m;
+}
+const ago = t => { const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 60 ? m + ' dk' : Math.floor(m / 60) + ' sa ' + (m % 60) + ' dk'; };
+function analyze() {
+  const mar = quakes.filter(inMar), now = Date.now();
+  const h1 = mar.filter(q => now - Date.parse(q.time) < 3600e3).length;
+  const h6big = mar.some(q => q.mag >= 4 && now - Date.parse(q.time) < 6 * 3600e3);
+  const avg = mar.length / 24; let lv = ['Sakin', '#10b981'];
+  if (h6big || h1 >= 3 && h1 >= avg * 3) lv = ['Hareketli', '#f59e0b'];
+  if (h1 >= 8 || mar.some(q => q.mag >= 5 && now - Date.parse(q.time) < 6 * 3600e3)) lv = ['Yoğun', '#ef4444'];
+  $('lvl').textContent = lv[0]; $('lvl').style.background = lv[1]; $('lvl').classList.toggle('hot', lv[0] !== 'Sakin');
+  if (!mar.length) { $('a1').innerHTML = 'Son 24 saatte bölgede kayıtlı deprem yok.'; $('a2').innerHTML = ''; $('a3').innerHTML = ''; return; }
+  $('a1').innerHTML = `Son 1 saatte <b>${h1}</b> deprem · son 24 saatte <b>${mar.length}</b> (saatte ortalama ${avg.toFixed(1)}).`;
+  const big = mar.reduce((a, b) => b.mag > a.mag ? b : a);
+  const after = mar.filter(q => q.id !== big.id && Date.parse(q.time) > Date.parse(big.time) && kmD(q.lat, q.lon, big.lat, big.lon) < 50).length;
+  $('a2').innerHTML = `En büyük: <b>M ${big.mag.toFixed(1)}</b>, ${esc(big.place)}, ${ago(big.time)} önce. Sonrasında 50 km çevresinde <b>${after}</b> deprem.`;
+  const d = mar.reduce((t, q) => t + q.depth, 0) / mar.length, sh = mar.filter(q => q.depth < 10).length;
+  $('a3').innerHTML = `Ortalama derinlik <b>${d.toFixed(1)} km</b> · 10 km'den sığ olan: <b>${sh}</b>.`;
+}
+function logMessage(msg) {
+  const b = $('console-logs'), d = document.createElement('div');
+  d.textContent = '[' + new Date().toLocaleTimeString('tr-TR') + '] ' + msg; b.appendChild(d);
+  while (b.children.length > 100) b.firstChild.remove(); b.scrollTop = b.scrollHeight;
+}
+function table(v) {
+  $('quake-table-body').innerHTML = v.slice(0, 15).map(q => `<tr><td>${new Date(q.time).toLocaleString('tr-TR')}</td><td>${esc(q.place)}</td><td>${q.depth.toFixed(1)} km</td><td><span class="mag" style="background:${color(q.mag)}">${q.mag.toFixed(1)}</span></td></tr>`).join('') || '<tr><td colspan="4">Kayıt yok.</td></tr>';
+  $('last-update').textContent = 'Son güncelleme: ' + new Date().toLocaleTimeString('tr-TR');
+}
+function ripple(q) {
+  if (!map || (scope === 'mar' && !inMar(q))) return;
+  const ic = L.divIcon({ className: '', html: '<div class="ripple" style="--c:' + color(q.mag) + '"></div>', iconSize: [0, 0] });
+  const m = L.marker([q.lat, q.lon], { icon: ic, interactive: false }).addTo(map); setTimeout(() => map.removeLayer(m), 6000);
+}
+function flash() { const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 6500); }
+document.addEventListener('pointerdown', () => { try { audioCtx = audioCtx || new AudioContext(); audioCtx.resume(); } catch { } }, { once: true });
+function render(newId) {
+  const v = visible(); analyze(); table(v);
+  if (layer) { layer.clearLayers(); v.slice(0, 600).forEach(q => { const m = marker(q); m.addTo(layer); markers[q.id] = m; }); }
+  $('list').innerHTML = v.length ? v.slice(0, 150).map(q => `
+    <div class="qk ${q.id === newId ? 'new' : ''}" data-id="${esc(q.id)}">
+      <div class="mag" style="background:${color(q.mag)}">${q.mag.toFixed(1)}</div>
+      <div style="min-width:0"><div>${esc(q.place)}</div>
+      <small>${new Date(q.time).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })} · ${q.depth.toFixed(1)} km derinlik${home ? ` · evinize ${Math.round(kmD(q.lat, q.lon, home.lat, home.lon))} km` : ''}</small></div>
+    </div>`).join('') : '<div class="empty">Bu bölgede son 24 saatte deprem kaydı yok.</div>';
+  $('s-count').textContent = v.length;
+  $('s-max').textContent = v.length ? 'M ' + Math.max(...v.map(q => q.mag)).toFixed(1) : '–';
+}
+$('list').onclick = e => {
+  const el = e.target.closest('.qk'); if (!el || !map) return;
+  const q = quakes.find(x => x.id === el.dataset.id); if (!q) return;
+  map.flyTo([q.lat, q.lon], 10); markers[q.id]?.openPopup();
+};
+function setScope(s) {
+  scope = s; $('t-mar').classList.toggle('on', s === 'mar'); $('t-all').classList.toggle('on', s === 'all'); render();
+  if (!map) return; if (s === 'mar') map.fitBounds([[MARMARA.s, MARMARA.w], [MARMARA.n, MARMARA.e]]); else map.setView([39, 35], 6);
+}
+$('t-mar').onclick = () => setScope('mar'); $('t-all').onclick = () => setScope('all');
+
+function beep() {
+  try {
+    audioCtx = audioCtx || new AudioContext(); audioCtx.resume(); const c = audioCtx, t = c.currentTime;
+    for (let i = 0; i < 3; i++) {
+      const o = c.createOscillator(), g = c.createGain(), b = t + i * .7;
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(600, b); o.frequency.exponentialRampToValueAtTime(1100, b + .5);
+      g.gain.setValueAtTime(0, b); g.gain.linearRampToValueAtTime(.18, b + .05); g.gain.linearRampToValueAtTime(0, b + .6);
+      o.connect(g); g.connect(c.destination); o.start(b); o.stop(b + .65);
+    }
+  } catch { }
+}
+function banner(q) { const a = $('alert'); a.textContent = `Yeni deprem: M ${q.mag.toFixed(1)} · ${q.place}`; a.style.display = 'block'; setTimeout(() => a.style.display = 'none', 15000); }
+
+/* Konum ve yakın uyarı */
+let home = null, prefs = { mag: 3, dist: 100 };
+home = store.get('home'); Object.assign(prefs, store.get('prefs', {}) || {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { });
+function save() { store.set('home', home); store.set('prefs', prefs); }
+function nearStatus() {
+  const n = 'Notification' in window ? Notification.permission : 'yok';
+  $('nstat').textContent = (home ? 'Konum kayıtlı' : 'Konum yok') + ' · ' + (n === 'granted' ? 'Bildirim açık' : 'Bildirim kapalı');
+}
+function notify(title, body) {
+  beep(); flash(); const a = $('alert'); a.textContent = title + ' — ' + body; a.style.display = 'block'; setTimeout(() => a.style.display = 'none', 20000);
+  if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker)
+    navigator.serviceWorker.ready.then(r => r.showNotification(title, { body, tag: 'quake', renotify: true, vibrate: [200, 100, 200] })).catch(() => { });
+}
+function checkNear(q) {
+  if (!home) return; const d = kmD(q.lat, q.lon, home.lat, home.lon);
+  if (q.mag >= prefs.mag && d <= prefs.dist) notify('Yakınında deprem: M ' + q.mag.toFixed(1), q.place + ' · konumuna ' + Math.round(d) + ' km');
+}
+$('p-mag').value = String(prefs.mag); $('p-dist').value = String(prefs.dist);
+$('p-mag').onchange = e => { prefs.mag = +e.target.value; save(); };
+$('p-dist').onchange = e => { prefs.dist = +e.target.value; save(); };
+$('b-loc').onclick = () => {
+  if (!navigator.geolocation) { $('nnote').textContent = 'Bu tarayıcı konum özelliğini desteklemiyor.'; return; }
+  navigator.geolocation.getCurrentPosition(p => { home = { lat: p.coords.latitude, lon: p.coords.longitude }; save(); nearStatus(); render(); toast('Konum kaydedildi'); },
+    () => { $('nnote').textContent = 'Konum alınamadı. Tarayıcı ayarlarından bu site için konum iznini aç.'; }, { timeout: 15000, enableHighAccuracy: true });
+};
+$('b-not').onclick = async () => {
+  if (!('Notification' in window)) { $('nnote').textContent = 'Bu tarayıcı bildirimleri desteklemiyor.'; return; }
+  await Notification.requestPermission(); nearStatus();
+};
+$('b-test').onclick = () => notify('Deneme bildirimi', 'Bildirimler çalışıyor.');
+nearStatus();
+
+/* Sensör modu */
+let sens = null, lastSend = 0, sta = 0, lta = 0, gg = 9.8, t0 = 0;
+async function sendTrigger() {
+  if (!home) { $('sstat').textContent = 'Önce "Konumumu kullan" ile konumunu kaydet.'; return false; }
+  try { await fetch('/trigger', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lat: Math.round(home.lat * 20) / 20, lon: Math.round(home.lon * 20) / 20 }) }); return true; } catch { return false; }
+}
+function onMotion(e) {
+  const a = e.accelerationIncludingGravity; if (!a || a.x == null) return;
+  const m = Math.hypot(a.x, a.y, a.z); gg = gg * .99 + m * .01; const d = Math.abs(m - gg);
+  sta = sta * .95 + d * .05; lta = lta * .9995 + d * .0005;
+  const now = Date.now();
+  if (now - t0 > 15000 && sta > .4 && sta / (lta + .03) > 6 && now - lastSend > 20000) { lastSend = now; sendTrigger(); $('sstat').textContent = 'Sarsıntı algılandı, sunucuya bildirildi.'; }
+}
+async function stopSens(msg) {
+  if (!sens) return; window.removeEventListener('devicemotion', onMotion);
+  try { await sens.wake?.release(); } catch { }
+  sens = null; $('b-sens').textContent = 'Sensör modunu başlat'; if (msg) $('sstat').textContent = msg;
+}
+$('b-sens').onclick = async () => {
+  if (sens) return stopSens('Sensör modu kapalı.');
+  if (!home) { $('sstat').textContent = 'Önce "Konumumu kullan" ile konumunu kaydet.'; return; }
+  if (!('DeviceMotionEvent' in window)) { $('sstat').textContent = 'Bu tarayıcı hareket sensörünü desteklemiyor.'; return; }
+  let bat = null; try { bat = await navigator.getBattery?.(); } catch { }
+  if (bat && !bat.charging) { $('sstat').textContent = 'Cihaz şarjda değil. Şarja tak, sonra tekrar başlat.'; return; }
+  try { if (typeof DeviceMotionEvent.requestPermission === 'function' && await DeviceMotionEvent.requestPermission() !== 'granted') { $('sstat').textContent = 'Sensör izni verilmedi.'; return; } } catch { }
+  let wake = null; try { wake = await navigator.wakeLock?.request('screen'); } catch { }
+  sens = { wake }; t0 = Date.now(); sta = lta = 0;
+  window.addEventListener('devicemotion', onMotion);
+  if (bat) bat.onchargingchange = () => { if (!bat.charging) stopSens('Şarj kesildi, sensör modu kapandı.'); };
+  $('b-sens').textContent = 'Sensör modunu durdur';
+  $('sstat').textContent = 'Sensör modu açık. Cihazı sabit tut, ekranı kapatma.';
+};
+$('b-sim').onclick = async () => { const ok = await sendTrigger(); if (ok) $('sstat').textContent = 'Deneme tetiklemesi gönderildi.'; };
+
+/* Anadolu sekansları */
+let hist = [], hmin = 6, histMarker = null;
+async function loadHist() {
+  try { const r = await fetch('/history'); if (!r.ok) throw 0; hist = await r.json(); renderHist(); logMessage('Anadolu sekansları yüklendi: ' + hist.length + ' deprem'); }
+  catch { $('hbody').innerHTML = '<div class="empty">Geçmiş veriler alınamadı. Birkaç dakika sonra sayfayı yenile.</div>'; }
+}
+function renderHist() {
+  const v = hist.filter(e => e.mag >= hmin), maxA = Math.max(1, ...v.map(e => e.after || 0));
+  $('hbody').innerHTML = v.length ? '<div id="hlist">' + v.map(e => `<div class="h" data-id="${esc(e.id)}">
+    <span class="hy">${new Date(e.time).getUTCFullYear()}</span>
+    <div class="hm"><div class="hp">${esc(e.place || '')}</div>
+      <div class="hbar"><i style="width:${Math.round((e.mag - 5.9) / 2.2 * 100)}%;background:${color(e.mag)}"></i></div>
+      ${e.after != null && !isNaN(e.after) ? `<div class="hbar a"><i style="width:${Math.round(e.after / maxA * 100)}%"></i></div><small>30 günde ${e.after} artçı (M4+)</small>` : ''}</div>
+    <b class="hmag" style="color:${color(e.mag)}">M ${e.mag.toFixed(1)}</b></div>`).join('') + '</div>' : '<div class="empty">Kayıt yok.</div>';
+}
+$('hbody').onclick = ev => {
+  const el = ev.target.closest('.h'); if (!el || !map) return;
+  const q = hist.find(x => x.id === el.dataset.id); if (!q) return;
+  if (histMarker) map.removeLayer(histMarker);
+  histMarker = L.circleMarker([q.lat, q.lon], { radius: 14, color: '#fff', weight: 2, fillOpacity: .15 }).addTo(map)
+    .bindPopup('<b>M ' + q.mag.toFixed(1) + '</b> · ' + new Date(q.time).toLocaleDateString('tr-TR') + '<br>' + esc(q.place || '') + '<br>Derinlik ' + Math.round(q.depth) + ' km').openPopup();
+  map.flyTo([q.lat, q.lon], 8); scrollTo({ top: 0, behavior: 'smooth' });
+};
+document.querySelectorAll('#hist .tabs button').forEach(b => b.onclick = () => {
+  hmin = +b.dataset.m; document.querySelectorAll('#hist .tabs button').forEach(x => x.classList.toggle('on', x === b)); renderHist();
+});
+
+function startStream() {
+  if (typeof EventSource === 'undefined') return;
+  const es = new EventSource('/stream');
+  es.addEventListener('snapshot', e => { quakes = JSON.parse(e.data); render(); setScope(scope); logMessage('AFAD veri havuzu yüklendi: ' + quakes.length + ' kayıt'); });
+  es.addEventListener('quake', e => {
+    const q = JSON.parse(e.data); quakes.unshift(q); render(q.id); checkNear(q); ripple(q); logMessage('YENİ DEPREM: M ' + q.mag.toFixed(1) + ' ' + q.place);
+    if (q.mag >= 4 && (scope === 'all' || inMar(q))) { banner(q); beep(); }
+  });
+  es.addEventListener('status', e => {
+    const s = JSON.parse(e.data); lastOk = s.lastOk; logMessage(s.ok ? 'AFAD sorgulandı, bağlantı sağlıklı.' : 'HATA: ' + (s.error || 'AFAD yanıt vermiyor'));
+    $('badge').classList.toggle('off', !s.ok);
+    $('bt').textContent = s.ok ? 'Canlı' : 'AFAD yanıt vermiyor';
+  });
+  es.addEventListener('sensor', e => { const x = JSON.parse(e.data); $('sstat').textContent = 'Sensör tetiklemesi: ' + x.devices + ' cihaz (uyarı için ' + x.need + ' gerekli).'; });
+  es.addEventListener('warn', e => { const w = JSON.parse(e.data); notify('DENEYSEL: sarsıntı algılandı', w.devices + ' cihaz aynı anda tetiklendi. Resmî uyarı değildir, AFAD\'ı kontrol et.'); });
+  es.onerror = () => { $('badge').classList.add('off'); $('bt').textContent = 'Bağlantı koptu, yeniden bağlanıyor'; };
+}
+setInterval(() => { if (lastOk) $('s-age').textContent = Math.round((Date.now() - lastOk) / 1000) + ' sn önce'; }, 1000);
+
+/* =====================================================================
+   3) ZEMİN BİLİMİ — Vs30, TBDY sınıfı, sıvılaşma (SPT), oturma, bina hareketi
+   ===================================================================== */
+const R2D = 57.29578;
+const SLOPE_VS30 = [[1.0e-4, 180], [2.2e-3, 240], [6.3e-3, 300], [0.018, 360], [0.050, 490], [0.10, 620], [0.138, 760]]; // Wald & Allen 2007, aktif tektonik bölge
+function vs30FromSlope(sl) {
+  if (sl < SLOPE_VS30[0][0]) return 160;
+  for (let i = 1; i < SLOPE_VS30.length; i++) {
+    const [s0, v0] = SLOPE_VS30[i - 1], [s1, v1] = SLOPE_VS30[i];
+    if (sl < s1) { const f = (Math.log(sl) - Math.log(s0)) / (Math.log(s1) - Math.log(s0)); return v0 + f * (v1 - v0); }
+  }
+  return 820;
+}
+const tbdyOf = v => v > 1500 ? 'ZA' : v > 760 ? 'ZB' : v > 360 ? 'ZC' : v > 180 ? 'ZD' : 'ZE';
+const SOIL = {
+  ZA: { c: '#34d399', t: 'Sağlam kaya', amp: '≈ 0,8×' },
+  ZB: { c: '#34d399', t: 'Kaya', amp: '≈ 1,0×' },
+  ZC: { c: '#a3e635', t: 'Çok sıkı zemin / yumuşak kaya', amp: '1,0–1,3×' },
+  ZD: { c: '#fde047', t: 'Orta sıkı zemin', amp: '1,3–1,7×' },
+  ZE: { c: '#fb923c', t: 'Gevşek / yumuşak zemin', amp: '1,7–2,4×' },
+  ZF: { c: '#ef4444', t: 'Sıvılaşabilir — özel inceleme', amp: '> 2×' }
+};
+async function stencil(points, dDeg = 0.003) {
+  const lat = [], lon = [];
+  points.forEach(([y, x]) => { const dx = dDeg / Math.cos(y / R2D);[[0, 0], [dDeg, 0], [-dDeg, 0], [0, dx], [0, -dx]].forEach(([a, b]) => { lat.push((y + a).toFixed(5)); lon.push((x + b).toFixed(5)); }); });
+  const out = [];
+  for (let i = 0; i < lat.length; i += 100) {
+    const r = await getJSON(`https://api.open-meteo.com/v1/elevation?latitude=${lat.slice(i, i + 100).join(',')}&longitude=${lon.slice(i, i + 100).join(',')}`, 12000);
+    out.push(...(r?.elevation || []));
+  }
+  return points.map((p, i) => {
+    const e = out.slice(i * 5, i * 5 + 5); if (e.length < 5 || e.some(v => v == null)) return null;
+    const dy = dDeg * 111195, dxm = dy;
+    const gy = (e[1] - e[2]) / (2 * dy), gx = (e[3] - e[4]) / (2 * dxm);
+    return { elev: e[0], slope: Math.hypot(gx, gy) };
+  });
+}
+function classify({ slope, elev, lith, prior }) {
+  let vs = slope != null ? vs30FromSlope(slope) : prior === 'hi' ? 190 : prior === 'mid' ? 290 : prior === 'lo' ? 520 : 300;
+  const soft = lith && /alluvi|unconsolidated|fluvial|lacustrine|swamp|beach|delta|holocene|quaternary|\bsand\b|\bsilt\b|\bclay\b/i.test(lith);
+  const rock = lith && /limestone|marble|granit|basalt|andesite|schist|gneiss|metamorph|ophiolit|sandstone|flysch|paleozoic|volcanic/i.test(lith);
+  if (soft) vs = Math.min(vs, 300) * 0.92; if (rock && !soft) vs = Math.max(vs, 400);
+  if (prior === 'hi' && slope != null && slope < 0.01) vs = Math.min(vs, 230);
+  if (prior === 'lo') vs = Math.max(vs, 380);
+  let cls = tbdyOf(vs), liq = 'Düşük';
+  const low = elev != null ? elev < 60 : prior === 'hi';
+  if ((soft || prior === 'hi') && low && (slope == null || slope < 0.006)) liq = 'Yüksek';
+  else if ((cls === 'ZD' || cls === 'ZE') && (elev == null || elev < 150)) liq = 'Orta';
+  if (liq === 'Yüksek' && (cls === 'ZE' || cls === 'ZD')) cls = 'ZF';
+  return { vs: Math.round(vs), cls, liq, soft: !!soft, clay: !!(lith && /clay|lacustrine|swamp|marl/i.test(lith)) };
+}
+
+/* Şablon zemin profilleri: [alt sınır m, SPT N60, ince dane %, kil(1/0)] */
+const P = [
+  { n: 'Kil örtü + gevşek siltli kum (Adapazarı tipi)', gw: 1, l: [[2, 6, 60, 1], [6, 7, 30, 0], [10, 12, 20, 0], [15, 22, 15, 0], [20, 28, 10, 0]] },
+  { n: 'Gevşek – orta sıkı kum', gw: 3, l: [[3, 12, 15, 0], [8, 18, 10, 0], [14, 24, 8, 0], [20, 32, 5, 0]] },
+  { n: 'Sert kil üzerinde sıkı kum', gw: 6, l: [[5, 18, 80, 1], [12, 35, 10, 0], [20, 45, 5, 0]] },
+  { n: 'Yumuşak kil ve silt (oturmaya eğilimli)', gw: 1.5, l: [[4, 3, 70, 1], [9, 6, 60, 1], [14, 10, 55, 1], [20, 18, 40, 0]] },
+  { n: 'İnce gevşek örtü, altı sıkı', gw: 1.5, l: [[2, 5, 15, 0], [4, 10, 20, 0], [12, 50, 5, 0], [20, 100, 0, 0]] },
+  { n: 'Sıkı kum – çakıl', gw: 8, l: [[3, 40, 10, 0], [10, 60, 5, 0], [20, 100, 0, 0]] },
+  { n: 'Kaya / çok sıkı zemin', gw: 15, l: [[1, 60, 5, 0], [20, 100, 0, 0]] },
+  { n: 'Dolgu ve gevşek kum (kıyı)', gw: 2, l: [[3, 4, 25, 0], [8, 8, 20, 0], [20, 30, 10, 0]] }
+];
+function autoProfile(st) {
+  let idx;
+  if (st.cls === 'ZF') idx = 0;
+  else if (st.cls === 'ZE') idx = st.clay ? 3 : (st.elev != null && st.elev < 8 ? 7 : 1);
+  else if (st.cls === 'ZD') idx = st.liq === 'Orta' ? 4 : 2;
+  else if (st.cls === 'ZC') idx = 5; else idx = 6;
+  let gw = P[idx].gw;
+  if (st.elev != null && st.elev < 5) gw = Math.min(gw, 1.5);
+  else if (st.liq === 'Yüksek') gw = Math.min(gw, 2);
+  return { idx, gw };
+}
+
+/* Sıvılaşma: Boulanger–Idriss tipi CRR, basit gerilme yöntemi (kaynakça) */
+function crr(N, fc, sv) {
+  const n = N * Math.min(1.7, Math.sqrt(100 / Math.max(sv, 5))); let a = 0, b = 1;
+  if (fc >= 35) { a = 5; b = 1.2 } else if (fc > 5) { a = Math.exp(1.76 - 190 / (fc * fc)); b = 0.99 + Math.pow(fc, 1.5) / 1000 }
+  const c = a + b * n; return c >= 30 ? null : 1 / (34 - c) + c / 135 + 50 / Math.pow(10 * c + 45, 2) - 1 / 200;
+}
+function fsAt(z, l, gw, mw, a) {
+  if (z <= gw || l[3]) return null;
+  const sv = 18 * gw + 19.5 * (z - gw), se = sv - 9.81 * (z - gw), r = crr(l[1], l[2], se); if (r === null) return null;
+  const rd = z <= 9.15 ? 1 - 0.00765 * z : 1.174 - 0.0267 * z;
+  return r * Math.min(1.8, Math.pow(10, 2.24) / Math.pow(mw, 2.56)) / (0.65 * a * (sv / se) * rd);
+}
+/* 0–20 m FS profili (0,1 m adım) ve LPI */
+function liqProfile(layers, gw, mw, a) {
+  const arr = []; let top = 0, lpi = 0;
+  for (const l of layers) {
+    for (let z = top + 0.05; z < Math.min(l[0], 20); z += 0.1) {
+      const f = fsAt(z, l, gw, mw, a); arr.push({ z, f, l });
+      if (f !== null && f < 1) lpi += (1 - f) * (10 - 0.5 * z) * 0.1;
+    }
+    top = l[0];
+  }
+  const mins = layers.map(() => null); let t2 = 0;
+  layers.forEach((l, i) => { arr.forEach(p => { if (p.l === l && p.f !== null) mins[i] = mins[i] === null ? p.f : Math.min(mins[i], p.f); }); });
+  return { arr, lpi, mins, depth: layers.length ? layers[layers.length - 1][0] : 0 };
+}
+function settleFrom(layers, gw, mw, a, z0 = 0) {
+  let top = 0, S = 0;
+  for (const x of layers) {
+    for (let z = Math.max(top, z0) + 0.05; z < Math.min(x[0], 20); z += 0.1) {
+      const F = fsAt(z, x, gw, mw, a); if (F === null || F >= 2) continue;
+      const sv = 18 * gw + 19.5 * (z - gw), n = x[1] * Math.min(1.7, Math.sqrt(100 / (sv - 9.81 * (z - gw)))), fc = x[2]; let al = 0, be = 1;
+      if (fc >= 35) { al = 5; be = 1.2 } else if (fc > 5) { al = Math.exp(1.76 - 190 / (fc * fc)); be = 0.99 + Math.pow(fc, 1.5) / 1000 }
+      const N = al + be * n, M = Math.max(N, 7), lim = Math.max(0, 1.859 * Math.pow(Math.max(0, 1.1 - Math.sqrt(N / 46)), 3)), Fa = 0.032 + 0.69 * Math.sqrt(M) - 0.13 * M;
+      const gm = F <= Fa ? lim : Math.min(lim, 0.035 * (2 - F) * (1 - Fa) / (F - Fa));
+      S += 1.5 * Math.exp(-0.369 * Math.sqrt(N)) * Math.min(0.08, gm) * 0.1;
+    }
+    top = x[0];
+  }
+  return S;
+}
+function impr(l, dp) {
+  const o = []; let top = 0;
+  l.forEach(x => { if (top >= dp || x[3]) o.push(x.slice()); else if (x[0] <= dp) o.push([x[0], Math.max(x[1], 30), x[2], 0]); else { o.push([dp, Math.max(x[1], 30), x[2], 0]); o.push(x.slice()) } top = x[0] });
+  return o;
+}
+const lpiClass = s => s === 0 ? 0 : s <= 5 ? 1 : s <= 15 ? 2 : 3;
+const LPI_N = ['Çok düşük', 'Düşük', 'Yüksek', 'Çok yüksek'], LPI_C = ['#34d399', '#a3e635', '#fb923c', '#ef4444'];
+
+/* Yer hareketi: Campbell (1997) kaya PGA, zemin büyütmesi, Wald (1999) MMI */
+const pgaRock = (M, R) => Math.exp(-3.512 + 0.904 * M - 1.328 * Math.log(Math.sqrt(R * R + Math.pow(0.149 * Math.exp(0.647 * M), 2))));
+function siteAmp(vs, rock) {
+  const fa = clamp(Math.pow(760 / Math.max(vs, 150), 0.45), 0.8, 2.4);
+  if (fa <= 1) return fa;
+  const nl = clamp(1 - 1.5 * (rock - 0.08), 0.25, 1); return 1 + (fa - 1) * nl;
+}
+function mmiFromPga(g) {
+  const lg = Math.log10(Math.max(g * 981, 1));
+  return clamp(lg < 1.82 ? 1 + 2.2 * lg : -1.66 + 3.66 * lg, 1, 10);
+}
+const MMI_TXT = [
+  [3, 'III', 'Hafif', 'Yalnızca üst katlarda dinlenen birkaç kişi hisseder; asılı eşyalar hafifçe sallanır.'],
+  [4, 'IV', 'Orta hafif', 'Ev içinde çoğu kişi hisseder; tabaklar, pencereler ve kapılar şıngırdar. Park halindeki araçlar sallanır.'],
+  [5, 'V', 'Orta', 'Herkes hisseder, uyuyanlar uyanır. Küçük eşyalar devrilir, tablolar kayar, sıvada küçük çatlaklar olabilir.'],
+  [6, 'VI', 'Kuvvetli', 'Yürümek zorlaşır. Mobilya yer değiştirir, raflardan eşya düşer, sıvalar dökülür; zayıf yapılarda hafif hasar.'],
+  [7, 'VII', 'Çok kuvvetli', 'Ayakta durmak çok zor. İyi yapılarda hafif, zayıf yapılarda belirgin hasar; bacalar yıkılır, duvarlarda çatlaklar açılır.'],
+  [8, 'VIII', 'Yıkıcı', 'Sıradan binalarda kısmi yıkım, zayıf yapılarda ağır hasar. Zemin çatlar; sıvılaşma ve toprak kayması görülebilir.'],
+  [9, 'IX', 'Şiddetli yıkıcı', 'Dayanıksız binalar yıkılır, iyi binalar ağır hasar görür. Zeminde belirgin yarıklar ve kum kaynamaları oluşur.'],
+  [10, 'X', 'Ekstrem', 'Çoğu yapı temelleriyle birlikte yıkılır. Büyük toprak kaymaları ve zemin yırtılmaları olur.']
+];
+const mmiInfo = m => { const r = Math.round(clamp(m, 3, 10)); return MMI_TXT.find(x => x[0] === r) || MMI_TXT[0]; };
+
+/* Bina hasarı: PGA'ya bağlı log-normal kırılganlık (yaklaşık, istatistiksel) */
+const ERA_N = ['1975 öncesi', '1975–1997', '1998–2017', '2018 ve sonrası'];
+const ERA_MED = [0.20, 0.28, 0.42, 0.60];   // "Ağır hasar" ortanca PGA (g)
+const erf = x => { const s = Math.sign(x); x = Math.abs(x); const t = 1 / (1 + 0.3275911 * x); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return s * y; };
+const phi = x => 0.5 * (1 + erf(x / Math.SQRT2));
+function fragility(pga, era, nf, soft) {
+  let m = ERA_MED[era] * (nf <= 2 ? 1.15 : nf <= 5 ? 1 : nf <= 8 ? 0.9 : 0.82) * (soft ? 0.8 : 1);
+  const meds = [m * 0.35, m * 0.6, m, m * 1.6], beta = 0.6;
+  return meds.map(x => phi(Math.log(Math.max(pga, 1e-3) / x) / beta));
+}
+const DMG_N = ['Hafif hasar', 'Orta hasar', 'Ağır hasar', 'Yıkılma / çökme'];
+
+/* Senaryo: seçili fay segmenti, özel veya son deprem */
+function segMwFromLength(sg) { return Math.round(clamp(5.08 + 1.16 * Math.log10(segLen(sg)), 5.5, 7.9) * 10) / 10; }
+function scenarioCalc(Z) {
+  const st = Z.site; if (!st) return null; const sc = Z.scen; let R, mw = sc.mw, name;
+  if (sc.type === 'seg') {
+    const sg = SEGMENTS.find(s => s.id === sc.seg) || SEGMENTS[0]; let best = 1e9;
+    for (let i = 1; i < sg.ll.length; i++) best = Math.min(best, segDist([st.lat, st.lon], sg.ll[i - 1], sg.ll[i]).d);
+    R = Math.max(1, best); name = sg.n;
+  } else if (sc.type === 'last' && sc.epi) { R = Math.max(1, kmD(st.lat, st.lon, sc.epi[0], sc.epi[1])); name = sc.name || 'Son deprem'; }
+  else { R = sc.R; name = 'Özel senaryo'; }
+  const rock = pgaRock(mw, R), vs = st.vs || 300, amp = siteAmp(vs, rock);
+  const pga = clamp(sc.pgaOver || rock * amp, 0.005, 1.5), mmi = mmiFromPga(pga), mmiRock = mmiFromPga(rock);
+  const hyp = Math.hypot(R, 10), tS = hyp / 3.5, tP = hyp / 6.1;
+  return { mw, R, name, rock, amp, pga, mmi, mmiRock, dur: Math.pow(10, 0.3 * mw - 1.0) + 0.05 * R, tS, tP, warn: tS - tP };
+}
+
+/* ---- Ana hesap: zemin + senaryo + bina → sonuç. o: {improve, dgw, found, pile} ---- */
+function compute(Z, o = {}) {
+  const st = Z.site; if (!st) return null;
+  const sc = scenarioCalc(Z), B = Z.bld; let layers = Z.layers.map(x => x.slice()), gw = Z.gw;
+  if (!layers.length || !(gw >= 0)) return null;
+  if (o.improve) layers = impr(layers, o.improve);
+  if (o.dgw) gw = Math.min(20, gw + o.dgw);
+  const found = o.found || B.found, pileTip = o.pile || B.pile;
+  const lp = liqProfile(layers, gw, sc.mw, sc.pga), lpi = lp.lpi, lc = lpiClass(lpi);
+  const df = found === 'kazik' ? 1.5 : B.df, H = B.nf * B.fh, W = B.B;
+  const Sff = settleFrom(layers, gw, sc.mw, sc.pga, df);
+  // Binanın altında (temel tabanından 2B derinliğe kadar) sıvılaşan katman
+  const zEnd = Math.min(20, df + 2 * W); let Hliq = 0, fsMin = null, zTop = null, zBot = 0;
+  lp.arr.forEach(p => { if (p.f !== null && p.f < 1 && p.z > df && p.z <= zEnd) { Hliq += 0.1; zTop = zTop === null ? p.z : zTop; zBot = p.z; } if (p.f !== null && p.z > df && p.z <= zEnd) fsMin = fsMin === null ? p.f : Math.min(fsMin, p.f); });
+  const deepLiq = lp.arr.reduce((m, p) => (p.f !== null && p.f < 1) ? Math.max(m, p.z) : m, 0);
+  const sev = Hliq > 0 ? clamp(1 - (fsMin ?? 1), 0.05, 1) : 0, crust = zTop === null ? 0 : Math.max(0, zTop - df);
+  const q = 12 * B.nf; // kPa, kat başına yaklaşık
+  let sb = Hliq > 0 ? Math.min(Hliq, 8) * sev * Math.exp(-crust / W) * (0.010 * B.nf + 0.008) : 0; sb = Math.min(sb, 0.2 * W);
+  const slender = clamp((H / W - 1) / 3, 0, 1); let r = 0.12 + 0.38 * slender;
+  let fnote = '';
+  if (found === 'radye') { sb *= 0.8; r *= 0.85; fnote = 'Radye, farklı oturmayı biraz azaltır; sıvılaşmayı önlemez.'; }
+  else if (found === 'kazik') {
+    if (pileTip >= deepLiq + 1 || Hliq === 0) { sb *= 0.15; r *= 0.35; fnote = 'Kazık ucu sıvılaşan bölgenin altında: batma büyük ölçüde azalır.'; }
+    else if (pileTip >= deepLiq * 0.6) { sb *= 0.5; r *= 0.6; fnote = 'Kazık ucu sıvılaşan bölgeyi kısmen geçiyor.'; }
+    else { sb *= 0.8; r *= 0.85; fnote = 'Kazık ucu sıvılaşan bölgenin içinde kalıyor; fayda sınırlı.'; }
+  }
+  const S = Sff + sb, diff = S * r, tilt = Math.atan(diff / W) * R2D;
+  const tiltCls = tilt < 0.3 ? 0 : tilt < 1 ? 1 : tilt < 3 ? 2 : 3;
+  const dmg = fragility(sc.pga, B.era, B.nf, B.soft);
+  if (tilt >= 1) dmg[3] = Math.max(dmg[3], Math.min(0.95, tilt / 6)), dmg[2] = Math.max(dmg[2], dmg[3]);
+  const f = st.fault ? st.fault.d : 50;
+  const score = Math.round(clamp(Math.min(1, lpi / 15) * 40 + dmg[2] * 30 + Math.min(1, tilt / 3) * 15 + Math.min(1, S / 0.5) * 5 + (f < 2 ? 10 : f < 10 ? 7 : f < 25 ? 4 : 1), 0, 100));
+  const sc4 = score < 25 ? 0 : score < 50 ? 1 : score < 75 ? 2 : 3;
+  return { sc, lp, lpi, lc, Sff, sb, S, diff, tilt, tiltCls, Hliq, fsMin, sev, crust, deepLiq, q, slender, r, fnote, dmg, score, sc4, H, W, found };
+}
+const TILT_N = ['Fark edilmez', 'Fark edilir (kapı-pencere sıkışır)', 'Kullanılamaz, ağır hasar', 'Devrilme / çökme riski'];
+const RISK_N = ['Düşük', 'Orta', 'Yüksek', 'Çok yüksek'], RISK_C = ['#34d399', '#fde047', '#fb923c', '#ef4444'];
+const VERDICT = [
+  'Bu varsayımlarla belirgin bir sorun görünmüyor. Yine de parsel bazlı etüt ve yapı denetimi kesin cevabı verir.',
+  'Orta düzeyde risk var. Parsel bazlı zemin etüdü ve bina durumu mutlaka kontrol edilmeli.',
+  'Yüksek risk: bu zemin ve bina birlikte depremde ciddi hasar verebilir. Ayrıntılı etüt ve mühendislik değerlendirmesi gerekli.',
+  'Çok yüksek risk: bu varsayımlarda bina büyük olasılıkla kullanılamaz hale gelir. Acilen uzman değerlendirmesi önerilir.'
+];
+
+/* Betonarme detay kontrolü (kullanıcının kodundan) */
+function structCheck(v, sRes) {
+  const out = [], add = (lv, t, o) => out.push([lv, t, o]);
+  if (!['bc', 'cb', 'ch', 'bn', 'bd', 'ed', 'es', 'kw', 'kh', 'nc', 'nk'].every(k => v[k] > 0)) return null;
+  const b = v.cb * 10, h = v.ch * 10, short = Math.min(b, h), n = v.bn, d = v.bd, ed = v.ed, es = v.es * 10;
+  if (v.bc < 25) add(2, 'C' + v.bc + ' beton sakıncalı: en az C25 gerekir.', 'Mevcut binada karot deneyiyle dayanım ölçtürülebilir; yeni yapıda en az C25 kullanılır.');
+  if (v.bs === 'S220') add(2, 'S220 donatı bu koşullarda kullanılmaz.', 'B420C veya B500C nervürlü donatı kullanılabilir.'); else if (v.bs === 'S420') add(1, 'S420 yalnızca belirli koşullarda kabul edilir.', 'B420C veya B500C tercih edilebilir.');
+  if (short < 300) add(2, 'Kolon kısa kenarı ' + short / 10 + ' cm: en az 30 cm olmalı.', 'Kolon kesiti büyütülebilir.');
+  if (d < 14) add(2, 'Kolon boyuna demiri Ø' + d + ': en az Ø14 olmalı.', 'Ø14 veya daha kalın çubuk kullanılabilir.');
+  if (n < 4) add(2, 'Kolonda ' + n + ' boyuna demir var: en az 4 olmalı.', 'Demir sayısı artırılabilir.');
+  const ro = n * Math.PI * d * d / 4 / (b * h) * 100; if (ro < 1 || ro > 4) add(2, 'Kolon donatı oranı %' + ro.toFixed(2) + ': %1 ile %4 arasında olmalı.', 'Demir sayısı, çapı veya kesit değiştirilebilir.');
+  const emin = Math.max(8, d / 3); if (ed < emin) add(2, 'Etriye çapı Ø' + ed + ' yetersiz.', 'En az Ø' + Math.ceil(emin) + ' kullanılabilir.');
+  const smax = Math.min(short / 3, 150, 6 * d); if (es > smax || es < 50) add(2, 'Etriye aralığı ' + es / 10 + ' cm uygun değil: 5 ile ' + (smax / 10).toFixed(1) + ' cm arasında olmalı.', 'Aralık düzeltilebilir, etriye kancaları 135° yapılabilir.');
+  if (v.kw < 25 || v.kh < 30) add(2, 'Kiriş kesiti küçük: en az 25 cm genişlik ve 30 cm yükseklik gerekir.', 'Kiriş kesiti büyütülebilir.');
+  if (sRes && sRes.Hliq > 0 && sRes.found !== 'kazik') add(2, 'Temel altında ' + sRes.Hliq.toFixed(1) + ' m sıvılaşan katman var; yüzeysel temel riskli.', 'Geoteknik mühendisiyle zemin iyileştirme (sıkıştırma, jet enjeksiyon, drenaj) veya kazıklı temel değerlendirilebilir. Radye tek başına sıvılaşmayı önlemez.');
+  add(0, v.nc + ' kolon ve ' + v.nk + ' kiriş (bir katta) kaydedildi.', 'Yeterliliği yalnız sayıdan anlaşılamaz; yerleşim planı ve yapısal analiz gerekir.');
+  return out.sort((x, y) => y[0] - x[0]);
+}
+
+/* =====================================================================
+   3b) ZEMİN VE BİNA — arayüz
+   ===================================================================== */
+const Z = {
+  site: null, layers: [], gw: 2, auto: true, user: false, profIdx: 0, etut: '?',
+  scen: { type: 'seg', seg: 'orta', mw: 7.2, R: 20, pgaOver: null, epi: null, name: '' },
+  bld: { nf: 5, fh: 3, B: 12, era: 2, found: 'yuzey', df: 2, pile: 15, soft: false },
+  str: { bc: 25, bs: 'B420C', cb: 30, ch: 50, bn: 8, bd: 16, ed: 8, es: 10, kw: 25, kh: 50, nc: 12, nk: 20 },
+  res: null
+};
+let zmap = null, zmark = null, zline = null, zFaultG = null, zDistG = null, zMahG = null, zRegMode = false, zBase = null;
+const PLACES = {}; let curPlaces = [], placeReq = 0, mahBusy = false;
+
+function saveDraft() {
+  const { site, layers, gw, auto, user, profIdx, scen, bld, str, etut } = Z;
+  store.set('mp_draft', { site: site ? { ...site, busy: false } : null, layers, gw, auto, user, profIdx, scen, bld, str, etut });
+}
+function loadDraft() {
+  const d = store.get('mp_draft'); if (!d) return;
+  Object.assign(Z, { layers: d.layers || [], gw: d.gw ?? 2, auto: d.auto !== false, user: !!d.user, profIdx: d.profIdx || 0, etut: d.etut || '?' });
+  Object.assign(Z.scen, d.scen || {}); Object.assign(Z.bld, d.bld || {}); Object.assign(Z.str, d.str || {});
+  if (d.site && d.layers?.length) { Z.site = d.site; Z.site.fault = nearestFault([Z.site.lat, Z.site.lon]); }
+}
+
+/* ---------- Haritası ---------- */
+function initZMap() {
+  if (zmap || !HAS_L) return;
+  zmap = L.map('zmap', { zoomControl: true, preferCanvas: true }).setView([40.74, 30.1], 9);
+  zBase = makeBase(zmap, $('zChips'));
+  zFaultG = L.layerGroup().addTo(zmap); drawFaults(zFaultG);
+  zDistG = L.layerGroup().addTo(zmap); zMahG = L.layerGroup().addTo(zmap);
+  DISTRICTS.forEach((d, i) => {
+    const m = L.circleMarker([d[2], d[3]], { radius: 6, color: '#fff', weight: 1.5, fillColor: PRIOR_COL[d[4]], fillOpacity: .9, className: 'dpt' });
+    m.bindTooltip(`${d[1]} · ${d[0]}`, { direction: 'top' }); m.on('click', e => { L.DomEvent.stopPropagation(e); pickDistrict(d[0], d[1]); }); m._i = i; m.addTo(zDistG);
+  });
+  const ch = $('zChips'); baseChips(ch, zBase);
+  const mk = (n, fn, on) => { const b = document.createElement('button'); b.className = 'mchip' + (on ? ' on' : ''); b.textContent = n; b.onclick = () => { b.classList.toggle('on'); fn(b.classList.contains('on')); }; ch.append(b); };
+  mk('Faylar', on => on ? zFaultG.addTo(zmap) : zmap.removeLayer(zFaultG), true);
+  mk('İlçeler', on => on ? zDistG.addTo(zmap) : zmap.removeLayer(zDistG), true);
+  mk('Risk renkleri', on => { zRegMode = on; recolorDistricts(); }, false);
+  zmap.on('click', e => { pickPoint(e.latlng.lat, e.latlng.lng); });
+  watchSize(zmap, $('zmap'));
+  $('zFit').onclick = () => Z.site && zmap.flyTo([Z.site.lat, Z.site.lon], Math.max(zmap.getZoom(), 12), { duration: .7 });
+  if (Z.site) drawSiteMark();
+}
+function recolorDistricts() {
+  if (!zDistG) return; const reg = zRegMode ? regionalList() : null;
+  zDistG.eachLayer(m => { const d = DISTRICTS[m._i]; let col = PRIOR_COL[d[4]];
+    if (reg) { const r = reg.find(x => x.d === d); col = LPI_C[r ? r.lc : 0]; } m.setStyle({ fillColor: col }); });
+}
+function drawSiteMark() {
+  if (!zmap || !Z.site) return; const s = Z.site;
+  if (zmark) zmap.removeLayer(zmark); if (zline) zmap.removeLayer(zline);
+  zmark = L.marker([s.lat, s.lon], { icon: L.divIcon({ className: '', html: '<div class="pin"></div>', iconSize: [22, 22], iconAnchor: [11, 11] }), keyboard: false }).addTo(zmap);
+  if (s.fault && s.fault.d < 120) zline = L.polyline([[s.lat, s.lon], s.fault.pt], { color: '#ef4444', weight: 2, dashArray: '5 6', opacity: .85 }).addTo(zmap).bindTooltip(`En yakın fay: ${s.fault.d.toFixed(1)} km`, { permanent: false });
+}
+function flyToSite(zoom = 12) { if (zmap && Z.site) zmap.flyTo([Z.site.lat, Z.site.lon], Math.max(zoom, zmap.getZoom() > 12 ? zmap.getZoom() : zoom), { duration: .8 }); }
+
+/* ---------- Konum seçimi ---------- */
+let siteReq = 0;
+async function setSite(lat, lon, opt = {}) {
+  const id = ++siteReq; const nd = nearestDistrict([lat, lon], 12), prior = nd ? nd.d[4] : null;
+  Z.site = { lat, lon, label: opt.label || nd?.d[1] ? (opt.label || `${nd.d[1]} civarı`) : 'Seçilen nokta', il: opt.il || nd?.d[0] || '', ilce: opt.ilce || nd?.d[1] || '', mah: opt.mah || '', busy: true, nd: nd ? { n: nd.d[1], il: nd.d[0], note: nd.d[5], k: nd.k } : null, prior, fault: nearestFault([lat, lon]) };
+  if (!Z.scenManual && Z.scen.type === 'seg' && Z.site.fault) { Z.scen.seg = Z.site.fault.sg.id; Z.scen.mw = segMwFromLength(Z.site.fault.sg); }
+  if (opt.fly !== false) { initZMap(); flyToSite(opt.zoom || 12); }
+  drawSiteMark(); renderLoc(); renderSoil();
+  const [st, mac] = await Promise.allSettled([stencil([[lat, lon]]), getJSON(`https://macrostrat.org/api/v2/geologic_units/map?lat=${lat}&lng=${lon}`, 9000)]);
+  if (id !== siteReq) return;
+  const topo = st.status === 'fulfilled' ? st.value[0] : null;
+  const unit = mac.status === 'fulfilled' ? mac.value?.success?.data?.[0] : null;
+  const lith = unit ? [unit.name, unit.lith, unit.descrip].join(' ') : '';
+  const c = classify({ slope: topo?.slope ?? null, elev: topo?.elev ?? null, lith, prior });
+  Object.assign(Z.site, c, { elev: topo?.elev ?? null, slope: topo?.slope ?? null, unit: unit ? unit.name : '', lith, busy: false, offline: !topo,
+    src: [topo ? 'Copernicus DEM (eğim)' : null, unit ? 'Macrostrat jeoloji' : null, nd ? 'İlçe literatürü' : null, 'MTA/GEM fay segmentleri'].filter(Boolean) });
+  if (Z.auto || !Z.layers.length) applyAuto();
+  saveDraft(); recompute();
+  if (!opt.label) reverseGeocode(lat, lon, id);
+}
+function pickPoint(lat, lon) { setSite(+lat.toFixed(5), +lon.toFixed(5), { fly: false }); if (zmap) zmap.panTo([lat, lon]); }
+function pickDistrict(il, ilce) {
+  const d = DISTRICTS.find(x => x[0] === il && x[1] === ilce); if (!d) return;
+  go('zemin'); $('zIl').value = il; fillIlce(); $('zIlce').value = ilce;
+  setSite(d[2], d[3], { label: `${ilce}, ${il}`, il, ilce, zoom: 12 });
+  if ($('mahDet').open) loadPlaces(il);
+}
+async function reverseGeocode(lat, lon, id) {
+  try {
+    const r = await getJSON(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=16&accept-language=tr`, 8000);
+    if (id !== siteReq || !r?.address) return; const a = r.address;
+    const mah = a.suburb || a.neighbourhood || a.quarter || a.village || a.hamlet || '', ilce = a.town || a.city_district || a.county || a.city || '', il = (a.province || a.state || '').replace(/ İli$/, '');
+    Z.site.mah = mah; if (ilce) Z.site.ilce = ilce; if (il) Z.site.il = il;
+    Z.site.label = [mah, ilce, il].filter(Boolean).join(', ') || Z.site.label; renderLoc(); saveDraft();
+  } catch { }
+}
+async function searchPlace() {
+  const q = $('zq').value.trim(); if (!q) return toast('Aranacak mahalle veya adres yazın.');
+  const il = $('zIl').value, ilce = $('zIlce').value;
+  const full = /,/.test(q) ? q : [q, ilce !== '' ? ilce : '', il].filter(Boolean).join(', ');
+  $('zSearch').disabled = true;
+  try {
+    const r = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(full)}&countrycodes=tr&limit=6&accept-language=tr&addressdetails=1&viewbox=25.4,42.3,32.6,39.3`, 10000);
+    if (!r.length) return toast('Bulunamadı. Mahalle adını ve ilçeyi kontrol edin.');
+    const use = x => { go('zemin'); setSite(+(+x.lat).toFixed(5), +(+x.lon).toFixed(5), { label: x.display_name.split(',').slice(0, 3).join(',').trim() }); closeSheet(); };
+    if (r.length === 1) use(r[0]);
+    else openSheet('Sonuçlar', r.map((x, i) => `<button class="btn wide" data-i="${i}" style="justify-content:flex-start;text-align:left">${icon('pin')}<span>${esc(x.display_name.split(',').slice(0, 4).join(','))}</span></button>`).join(''), b => b.querySelectorAll('[data-i]').forEach(el => el.onclick = () => use(r[+el.dataset.i])));
+  } catch { toast('Adres servisine ulaşılamadı.'); } finally { $('zSearch').disabled = false; }
+}
+function useGPS(btn) {
+  if (!navigator.geolocation) return toast('Bu tarayıcı konum özelliğini desteklemiyor.');
+  if (btn) { btn.disabled = true; btn.dataset.t = btn.innerHTML; btn.innerHTML = '<span class="spin"></span>Aranıyor…'; }
+  let best = null, wid;
+  const done = () => { navigator.geolocation.clearWatch(wid); if (btn) { btn.disabled = false; btn.innerHTML = btn.dataset.t; } if (best) { go('zemin'); setSite(+best.latitude.toFixed(5), +best.longitude.toFixed(5), { label: 'Konumum', zoom: 15 }); toast(`Konum bulundu (±${Math.round(best.accuracy)} m)`); } else toast('Konum alınamadı. Tarayıcıda bu site için konum iznini açın.'); };
+  const t = setTimeout(done, 12000);
+  wid = navigator.geolocation.watchPosition(p => { if (!best || p.coords.accuracy < best.accuracy) best = p.coords; if (best.accuracy < 25) { clearTimeout(t); done(); } }, () => { clearTimeout(t); done(); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 });
+}
+function applyAuto() {
+  const a = autoProfile(Z.site); Z.profIdx = a.idx; Z.layers = P[a.idx].l.map(x => x.slice()); Z.gw = a.gw; Z.auto = true; Z.user = false;
+}
+
+/* ---------- Mahalleler ---------- */
+async function fetchPages(kind, id) {
+  const all = new Map();
+  for (let o = 0; o < 6000;) {
+    const r = await getJSON(`https://api.turkiyeapi.dev/v1/${kind}?provinceId=${id}&limit=1000&offset=${o}`, 15000);
+    const d = r?.data || []; const b = all.size; d.forEach(x => all.set(x.id, x)); if (!d.length || all.size === b) break; o += d.length;
+  }
+  return [...all.values()];
+}
+async function overpassPlaces(id) {
+  const q = `[out:json][timeout:50];area["ISO3166-2"="TR-${String(id).padStart(2, '0')}"]->.a;(node["place"~"^(village|neighbourhood|quarter|suburb|hamlet)$"](area.a);relation["boundary"="administrative"]["admin_level"~"^(6|8)$"](area.a););out center tags;`;
+  const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: new URLSearchParams({ data: q }), signal: AbortSignal.timeout(50000) });
+  if (!r.ok) throw Error('overpass'); const els = (await r.json()).elements || [];
+  const pts = [], dc = {};
+  els.forEach(e => {
+    const t = e.tags || {}, c = e.center ? [e.center.lat, e.center.lon] : e.lat != null ? [e.lat, e.lon] : null; if (!t.name || !c) return;
+    if (t.admin_level === '6') dc[nkey(t.name.replace(/ ilçesi/i, ''))] = c; else pts.push({ n: t.name.replace(/ Mahallesi$/i, ''), y: c[0], x: c[1], kind: t.place || 'admin' });
+  });
+  return { pts, dc };
+}
+async function loadPlaces(il) {
+  if (PLACES[il]) { curPlaces = PLACES[il]; renderMah(); return; }
+  const code = PROVINCE_CODES.find(p => p[1] === il)?.[0]; if (!code) return;
+  const n = ++placeReq; curPlaces = []; $('mahState').innerHTML = `<span class="spin"></span> ${esc(il)} mahalle ve köyleri yükleniyor…`; renderMah();
+  const [nb, vl, ov] = await Promise.allSettled([fetchPages('neighborhoods', code), fetchPages('villages', code), overpassPlaces(code)]);
+  if (n !== placeReq) return;
+  const list = new Map(); const add = (d, nm, src) => { const k = nkey(d) + '|' + nkey(nm); if (!list.has(k)) list.set(k, { il, d, n: nm, src }); };
+  if (nb.status === 'fulfilled') nb.value.forEach(x => add(x.district, x.name, 'resmî liste'));
+  if (vl.status === 'fulfilled') vl.value.forEach(x => add(x.district, x.name, 'resmî liste (köy)'));
+  if (code === 54) AKY_BACKUP.split(',').forEach(x => add('Akyazı', x.trim(), 'İçişleri listesi'));
+  let added = 0;
+  if (ov.status === 'fulfilled') {
+    const { pts, dc } = ov.value, byName = {}; pts.forEach(p => (byName[nkey(p.n)] ??= []).push(p));
+    list.forEach(p => {
+      const c = byName[nkey(p.n)]; if (!c) return; const m = dc[nkey(p.d)];
+      const best = m ? c.map(x => [kmD(...m, x.y, x.x), x]).sort((a, b) => a[0] - b[0])[0] : [0, c[0]];
+      if (best && best[0] < 40) { p.c = [best[1].y, best[1].x]; best[1].used = true; }
+    });
+    const dcs = Object.entries(dc);
+    pts.filter(p => !p.used && p.kind !== 'hamlet').forEach(p => {
+      const near = dcs.map(([k, ll]) => [kmD(...ll, p.y, p.x), k]).sort((a, b) => a[0] - b[0])[0];
+      const dn = near ? ([...list.values()].find(x => nkey(x.d) === near[1])?.d || near[1]) : '?'; const k = nkey(dn) + '|' + nkey(p.n);
+      if (!list.has(k)) { list.set(k, { il, d: dn, n: p.n, src: 'OpenStreetMap (eksik tamamlandı)', c: [p.y, p.x] }); added++; }
+    });
+  }
+  const arr = [...list.values()].sort((a, b) => a.d.localeCompare(b.d, 'tr') || a.n.localeCompare(b.n, 'tr'));
+  arr.forEach(p => { if (p.c) { const nd = nearestDistrict(p.c, 12); p.lvl = nd ? nd.d[4] : 'un'; } else p.lvl = 'un'; });
+  PLACES[il] = curPlaces = arr;
+  const okSrc = [nb, vl].some(r => r.status === 'fulfilled');
+  $('mahState').textContent = arr.length ? `${arr.length} yerleşim · ${arr.filter(p => p.c).length} tanesi haritada${added ? ` · OSM'den ${added} eksik eklendi` : ''}` : (okSrc ? '' : 'Çevrim içi mahalle listesine ulaşılamadı; ilçe düzeyinde ön sınıflar kullanılıyor.');
+  renderMah(); drawMah();
+}
+const shownPlaces = () => { const d = $('zIlce').value, q = nkey($('zq').value || ''); return curPlaces.filter(p => (!d || p.d === d) && (!q || nkey(p.n).includes(q))); };
+function renderMah() {
+  const v = shownPlaces(); $('mahCount').textContent = curPlaces.length ? v.length + ' yerleşim' : '';
+  const col = p => p.cls ? SOIL[p.cls].c : (PRIOR_COL[p.lvl] || '#64748b');
+  $('mahList').innerHTML = v.slice(0, 400).map((p, i) => `<div class="mah" data-i="${curPlaces.indexOf(p)}"><i style="background:${col(p)}"></i><span>${esc(p.n)}</span><em>${p.cls ? p.cls + ' · ' + p.vs + ' m/s' : (p.c ? 'ön sınıf' : 'konum yok')}</em></div>`).join('') || `<div class="empty small">${curPlaces.length ? 'Eşleşen yerleşim yok.' : 'Liste için ilçe seçip açın.'}</div>`;
+  if (v.length > 400) $('mahList').insertAdjacentHTML('beforeend', `<div class="empty small">İlk 400 gösteriliyor. Aramayı daraltın.</div>`);
+}
+function drawMah() {
+  if (!zmap) return; zMahG.clearLayers();
+  shownPlaces().filter(p => p.c).slice(0, 700).forEach(p => {
+    const c = p.cls ? SOIL[p.cls].c : (PRIOR_COL[p.lvl] || '#64748b');
+    L.circleMarker(p.c, { radius: 4.5, color: '#0b0f19', weight: 1, fillColor: c, fillOpacity: .95 }).bindTooltip(p.n + (p.cls ? ` · ${p.cls}` : '')).on('click', e => { L.DomEvent.stopPropagation(e); pickPlace(p); }).addTo(zMahG);
+  });
+}
+async function pickPlace(p) {
+  go('zemin');
+  if (p.c) return setSite(+p.c[0].toFixed(5), +p.c[1].toFixed(5), { label: `${p.n}, ${p.d}, ${p.il}`, il: p.il, ilce: p.d, mah: p.n, zoom: 15 });
+  try {
+    const r = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(p.n + ', ' + p.d + ', ' + p.il)}&countrycodes=tr&limit=1`, 9000);
+    if (r[0]) { p.c = [+r[0].lat, +r[0].lon]; setSite(+(+r[0].lat).toFixed(5), +(+r[0].lon).toFixed(5), { label: `${p.n}, ${p.d}, ${p.il}`, il: p.il, ilce: p.d, mah: p.n, zoom: 15 }); renderMah(); drawMah(); } else toast('Bu yerleşimin konumu bulunamadı. Haritadan seçin.');
+  } catch { toast('Adres servisine ulaşılamadı.'); }
+}
+async function batchMah() {
+  if (mahBusy) { mahBusy = false; return; }
+  const list = shownPlaces().filter(p => p.c && !p.cls); if (!list.length) return toast('Hesaplanacak yerleşim yok (konumu olanlar hesaplanır).');
+  mahBusy = true; $('mahBatch').textContent = 'Durdur'; let done = 0;
+  for (let i = 0; i < list.length && mahBusy; i += 20) {
+    const part = list.slice(i, i + 20);
+    try {
+      const topo = await stencil(part.map(p => p.c));
+      part.forEach((p, j) => { if (!topo[j]) return; const c = classify({ slope: topo[j].slope, elev: topo[j].elev, prior: p.lvl === 'un' ? null : p.lvl }); p.cls = c.cls; p.vs = c.vs; });
+    } catch { toast('Rakım servisine ulaşılamadı.'); break; }
+    done += part.length; $('mahState').innerHTML = `<span class="spin"></span> Vs30 hesaplanıyor: ${done}/${list.length}`; renderMah(); drawMah();
+  }
+  mahBusy = false; $('mahBatch').textContent = 'Görünenlerin zeminini hesapla'; $('mahState').textContent = `${done} yerleşim için Vs30 ve zemin sınıfı hesaplandı (Wald & Allen 2007).`;
+}
+
+/* ---------- Bölgesel özet (seçili senaryo) ---------- */
+function regionalList() {
+  const sc = Z.scen, base = Z.site ? scenarioCalc(Z) : null, mw = base ? base.mw : sc.mw, out = [];
+  const sg = sc.type === 'seg' ? SEGMENTS.find(s => s.id === sc.seg) : null;
+  DISTRICTS.forEach(d => {
+    let R = base ? base.R : sc.R;
+    if (sg) { let b = 1e9; for (let i = 1; i < sg.ll.length; i++) b = Math.min(b, segDist([d[2], d[3]], sg.ll[i - 1], sg.ll[i]).d); R = Math.max(1, b); }
+    else if (sc.type === 'last' && sc.epi) R = Math.max(1, kmD(d[2], d[3], sc.epi[0], sc.epi[1]));
+    const vs = d[4] === 'hi' ? 190 : d[4] === 'mid' ? 290 : 520, rock = pgaRock(mw, R), pga = clamp(rock * siteAmp(vs, rock), .005, 1.5);
+    const pi = d[4] === 'hi' ? 0 : d[4] === 'mid' ? 4 : 6, lp = liqProfile(P[pi].l, P[pi].gw, mw, pga);
+    out.push({ d, R, pga, lpi: lp.lpi, lc: lpiClass(lp.lpi), mmi: mmiFromPga(pga) });
+  });
+  return out.sort((a, b) => b.lpi - a.lpi || b.pga - a.pga);
+}
+
+/* ---------- Çizimler: kartlar ---------- */
+function fillSelects() {
+  $('zIl').innerHTML = PROVINCE_CODES.map(p => `<option>${p[1]}</option>`).join(''); fillIlce();
+  $('zScen').innerHTML = SEGMENTS.map(s => `<option value="seg:${s.id}">${esc(s.n)} · ~M${segMwFromLength(s)}</option>`).join('') + '<option value="custom">Özel (Mw ve uzaklık)</option><option value="last">Son canlı deprem (Marmara)</option>';
+  $('zProf').innerHTML = P.map((p, i) => `<option value="${i}">${esc(p.n)}</option>`).join('');
+}
+function fillIlce() {
+  const il = $('zIl').value; const ds = DISTRICTS.filter(d => d[0] === il).map(d => d[1]);
+  const extra = (PLACES[il] || []).map(p => p.d); const all = [...new Set([...ds, ...extra])].sort((a, b) => a.localeCompare(b, 'tr'));
+  $('zIlce').innerHTML = '<option value="">Tüm ilçeler</option>' + all.map(d => `<option>${esc(d)}</option>`).join('');
+}
+function renderLoc() {
+  const s = Z.site; if (!s) return;
+  $('zloc').innerHTML = `<div class="pinic">${icon('pin')}</div><div style="min-width:0"><b>${esc(s.label)}</b><div class="small mut">${s.lat.toFixed(4)}°K, ${s.lon.toFixed(4)}°D${s.busy ? ' · <span class="spin" style="width:11px;height:11px"></span> hesaplanıyor' : ''}</div></div>`;
+}
+const estTag = () => Z.user ? '<span class="est" style="color:var(--green2);border-color:var(--green)">ölçüme dayalı</span>' : '<span class="est">tahmini</span>';
+function renderSoil() {
+  const s = Z.site, box = $('soilBox'); if (!s) { box.innerHTML = '<div class="empty">Önce bir konum seçin.</div>'; return; }
+  if (s.busy) { box.innerHTML = '<div class="row" style="padding:10px"><span class="spin"></span><span class="small mut">Rakım, eğim ve jeoloji alınıyor…</span></div>'; return; }
+  const so = SOIL[s.cls] || SOIL.ZD, f = s.fault;
+  const dfc = f && f.sg.last ? f.sg.rate * (YEAR - f.sg.last) / 1000 : null;
+  box.innerHTML = `<div class="kv">
+    <div><small>TBDY zemin sınıfı <button class="q" data-q="tbdy">?</button></small><b><span class="tag" style="background:${so.c}">${s.cls}</span></b><span class="s">${esc(so.t)} · büyütme ${so.amp}</span></div>
+    <div><small>Vs30 <button class="q" data-q="vs30">?</button></small><b>${s.vs} m/sn</b><span class="s">${estTag()} ${s.slope != null ? 'eğim ' + (s.slope * 100).toFixed(2) + ' %' : 'ilçe ön sınıfından'}</span></div>
+    <div><small>Sıvılaşma eğilimi <button class="q" data-q="lpi">?</button></small><b style="color:${s.liq === 'Yüksek' ? '#fb923c' : s.liq === 'Orta' ? '#fde047' : '#34d399'}">${s.liq}</b><span class="s">${s.elev != null ? 'rakım ' + Math.round(s.elev) + ' m' : 'rakım alınamadı'}</span></div>
+    <div><small>Yeraltı suyu <button class="q" data-q="gw">?</button></small><b>${Z.gw} m</b><span class="s">${estTag()}</span></div>
+    <div style="grid-column:1/-1"><small>En yakın fay · yıllık kayma <button class="q" data-q="slip">?</button></small><b>${f ? esc(f.sg.n) : '—'}</b><span class="s">${f ? `${f.d.toFixed(1)} km uzakta · <b style="color:var(--text)">${f.sg.rate} mm/yıl</b> kayma · son büyük kırılma ${f.sg.last || 'belirsiz'}${dfc != null ? ` · birikmiş açık ≈ <b style="color:var(--text)">${dfc.toFixed(1)} m</b>` : ''}` : ''}</span></div>
+  </div>
+  ${s.nd ? `<p class="small mut" style="margin-top:10px"><b>${esc(s.nd.n)}</b> ön değerlendirmesi: ${esc(s.nd.note)}</p>` : ''}
+  ${s.unit ? `<p class="small mut" style="margin-top:4px">Jeolojik birim (Macrostrat): ${esc(s.unit)}</p>` : ''}
+  ${s.offline ? '<div class="callout warn" style="margin-top:10px"><b>Rakım servisine ulaşılamadı.</b>Zemin sınıfı yalnız ilçe ön sınıfından tahmin edildi; internet bağlantısı olunca konumu yeniden seçin.</div>' : ''}
+  <p class="tiny mut" style="margin-top:8px">Kaynaklar: ${esc((s.src || []).join(' · '))}</p>`;
+}
+function renderLayers() {
+  $('zGw').value = Z.gw; $('zProf').value = Z.profIdx;
+  let top = 0;
+  $('ltb').innerHTML = Z.layers.map((l, i) => { const t = top; top = l[0]; return `<tr><td>${t}–${l[0]}</td>
+    <td><input type="number" step="0.5" min="0.5" value="${l[0]}" data-r="${i}" data-c="0"></td>
+    <td><input type="number" min="0" value="${l[1]}" data-r="${i}" data-c="1"></td>
+    <td><input type="number" min="0" max="100" value="${l[2]}" data-r="${i}" data-c="2"></td>
+    <td><input type="checkbox" ${l[3] ? 'checked' : ''} data-r="${i}" data-c="3"></td>
+    <td><button class="btn ghost" style="min-height:32px;padding:4px 8px" data-del="${i}" aria-label="Sil">${icon('x')}</button></td></tr>`; }).join('');
+}
+function renderEq() {
+  const s = Z.site, sc = Z.scen;
+  $('zScen').value = sc.type === 'seg' ? 'seg:' + sc.seg : sc.type;
+  $('zMw').value = sc.mw; $('zMwV').textContent = sc.mw.toFixed(1);
+  const calc = s ? scenarioCalc(Z) : null;
+  $('zR').disabled = sc.type === 'seg' || sc.type === 'last'; $('zR').value = calc && sc.type !== 'custom' ? calc.R.toFixed(1) : sc.R;
+  if (!s || !calc) { $('eqBox').innerHTML = '<div class="small mut">Konum seçilince beklenen sarsıntı burada hesaplanır.</div>'; return; }
+  const mi = mmiInfo(calc.mmi);
+  $('eqBox').innerHTML = `<div class="kv">
+    <div><small>Fay uzaklığı</small><b>${calc.R.toFixed(1)} km</b><span class="s">${esc(calc.name)}</span></div>
+    <div><small>PGA (zemin) <button class="q" data-q="pga">?</button></small><b>${calc.pga.toFixed(2)} g</b><span class="s">kayada ${calc.rock.toFixed(2)} g · büyütme ×${calc.amp.toFixed(2)}</span></div>
+    <div><small>Mercalli şiddeti</small><b>${mi[1]} <span class="s">${mi[2]}</span></b><span class="s">kayada ${mmiInfo(calc.mmiRock)[1]}</span></div>
+    <div><small>Güçlü sarsıntı süresi</small><b>≈ ${Math.round(calc.dur)} sn</b><span class="s">yaklaşık</span></div></div>`;
+}
+const bar = (n, v, c, t) => `<div class="br"><span>${n}</span><div class="tr"><i style="width:${Math.round(clamp(v, 0, 1) * 100)}%;background:${c}"></i></div><b class="tnum">${t}</b></div>`;
+function renderRes() {
+  const R = Z.res, box = $('resBox');
+  if (!R) { box.innerHTML = '<div class="empty">Konum seçince sonuçlar burada görünür.</div>'; ['etutBox', 'feelBox', 'tipsBox', 'varBox', 'regBox', 'strBox'].forEach(i => $(i).innerHTML = ''); return; }
+  const C = 2 * Math.PI * 54, col = RISK_C[R.sc4];
+  box.innerHTML = `<div class="hero">
+    <div class="ring"><svg viewBox="0 0 132 132"><circle class="bg" cx="66" cy="66" r="54"/><circle class="fg" cx="66" cy="66" r="54" stroke="${col}" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - R.score / 100)}"/></svg><div class="v"><div><b style="color:${col}">${R.score}</b><span>/ 100 risk</span></div></div></div>
+    <div><div class="kicker" style="color:${col}">${RISK_N[R.sc4]} risk</div><p style="margin-top:4px;font-size:.92rem">${VERDICT[R.sc4]}</p></div></div>
+  <div class="kv" style="margin-top:14px">
+    <div><small>Sıvılaşma (LPI) <button class="q" data-q="lpi">?</button></small><b style="color:${LPI_C[R.lc]}">${R.lpi.toFixed(1)}</b><span class="s">${LPI_N[R.lc]} potansiyel</span></div>
+    <div><small>Tahmini batma</small><b>${(R.S * 100).toFixed(0)} cm</b><span class="s">zemin ${(R.Sff * 100).toFixed(0)} + bina ${(R.sb * 100).toFixed(0)} cm</span></div>
+    <div><small>Eğilme açısı</small><b>${R.tilt.toFixed(2)}°</b><span class="s">${TILT_N[R.tiltCls]}</span></div>
+    <div><small>Farklı oturma</small><b>${(R.diff * 100).toFixed(0)} cm</b><span class="s">${R.W} m genişlikte kenarlar arası</span></div></div>
+  ${R.fnote ? `<p class="small mut" style="margin-top:8px">${esc(R.fnote)}</p>` : ''}
+  <div class="bars" style="margin-top:12px"><div class="lbl" style="margin-bottom:2px">Bu depremde bina için olasılık (yaklaşık)</div>${R.dmg.map((p, i) => bar(DMG_N[i], p, ['#a3e635', '#fde047', '#fb923c', '#ef4444'][i], '%' + Math.round(p * 100))).join('')}</div>
+  <p class="tiny mut" style="margin-top:6px">${ERA_N[Z.bld.era]} yapı, ${Z.bld.nf} kat${Z.bld.soft ? ', yumuşak kat' : ''}. Olasılıklar istatistikseldir; tek bir binanın kaderini söylemez.</p>`;
+  renderEtut(R); renderFeel(R); renderTips(R); renderVar(R); renderReg(); renderStruct(R);
+}
+function renderEtut(R) {
+  const s = Z.site, need = (R.lpi > 5 || s.cls === 'ZE' || s.cls === 'ZF' || s.liq === 'Yüksek') ? 2 : (s.cls === 'ZD' || R.lpi > 0 || s.liq === 'Orta') ? 1 : 0;
+  const T = [['good', 'Standart zemin ve temel etüdü yeterli görünüyor', 'Yeni yapıda parsel bazlı jeolojik-jeoteknik etüt yine de gereklidir (ruhsat için istenir); bu konumda ek bir özel inceleme belirtisi yok.'],
+  ['warn', 'Ayrıntılı etüt önerilir', 'Parselde sondaj, SPT/CPT ve yeraltı suyu ölçümü; mümkünse jeofizik (Vs30) ölçüm yapılmalı. Zemin sınıfı (ZD) ve sıvılaşma ihtimali raporda açıkça değerlendirilmeli.'],
+  ['bad', 'Sıvılaşma analizli ayrıntılı etüt gerekli', 'Bu konumda sıvılaşma ve büyük oturma olasılığı var. Parselde sondajlı etüt, sıvılaşma analizi ve zemin iyileştirme/kazıklı temel değerlendirmesi olmadan yapı güvenli sayılamaz.']][need];
+  const stat = Z.etut;
+  $('etutBox').innerHTML = `<div class="callout ${T[0]}"><b>${T[1]}</b>${T[2]}</div>
+  <div class="field" style="margin-top:12px"><label for="zEtut">Bu parsel/bina için zemin etüdü yapıldı mı?</label><select id="zEtut"><option value="?" ${stat === '?' ? 'selected' : ''}>Bilmiyorum</option><option value="var" ${stat === 'var' ? 'selected' : ''}>Evet, raporu var</option><option value="yok" ${stat === 'yok' ? 'selected' : ''}>Hayır / yapılmadı</option></select></div>
+  <div style="margin-top:10px" class="small">${stat === 'yok' && need > 0 ? '<div class="callout bad"><b>Etüt yok ve risk var.</b>Bir jeoloji/geoteknik mühendisinden parsel etüdü ve (mevcut binaysa) 6306 sayılı Kanun kapsamında lisanslı kuruluşça bina risk tespiti yaptırmanız önerilir.</div>' : stat === 'var' ? '<p class="mut">Rapordaki SPT-N, ince dane, yeraltı suyu ve Vs30 değerlerini "Zemin" bölümündeki <b>Zemin profilini düzenle</b> alanına girin; sonuç ölçüme dayalı olur. Rapordaki sıvılaşma sonucuyla bu tahmini karşılaştırın.</p>' : '<p class="mut">Açık veriyle belirli bir parselde etüt yapılıp yapılmadığı <b>öğrenilemez</b>. Öğrenmek için:</p><ul style="margin:6px 0 0 18px;color:var(--mut)"><li>Yeni bina: belediye imar/yapı ruhsat dosyası ve yapı denetim firması</li><li>Mevcut bina: belediye imar arşivi ve e-Devlet Yapı Denetim kayıtları</li><li>İlçenizin mikrobölgeleme/zemin etüt haritası (büyükşehir belediyesi)</li><li>AFAD Türkiye Deprem Tehlike Haritası: resmî PGA değeri</li></ul>'}</div>`;
+  const sel = $('zEtut'); sel.onchange = () => { Z.etut = sel.value; saveDraft(); renderEtut(R); };
+}
+function renderFeel(R) {
+  const c = R.sc, mi = mmiInfo(c.mmi), mr = mmiInfo(c.mmiRock), d = Math.round(c.mmi - c.mmiRock);
+  $('feelBox').innerHTML = `<div class="callout ${c.mmi >= 7.5 ? 'bad' : c.mmi >= 6 ? 'warn' : ''}"><b>Mercalli ${mi[1]} — ${mi[2]}</b>${mi[3]}</div>
+  <div class="kv" style="margin-top:10px">
+    <div><small>Sağlam kayaya göre</small><b>${d > 0 ? '+' + d : d} şiddet</b><span class="s">kayada ${mr[1]}, burada ${mi[1]} (zemin büyütmesi)</span></div>
+    <div><small>Sarsıntı süresi</small><b>≈ ${Math.round(c.dur)} sn</b><span class="s">güçlü hareket</span></div>
+    <div><small>S dalgası gelişi</small><b>≈ ${c.tS.toFixed(0)} sn</b><span class="s">merkez üssünden sonra</span></div>
+    <div><small>P–S farkı (uyarı payı)</small><b>${c.warn.toFixed(1)} sn</b><span class="s">çök-kapan-tutun için kısa süre</span></div></div>
+  <p class="tiny mut" style="margin-top:8px">Yaklaşık değerlerdir. Gerçek şiddet fayın kırılma yönü, derinlik ve yerel zemine göre değişir. Hasar için uzaklıktan çok yapı kalitesi belirleyicidir.</p>`;
+}
+function renderTips(R) {
+  const t = [], s = Z.site, B = Z.bld, add = (lv, a, b) => t.push([lv, a, b]);
+  if (R.lc >= 2 || R.Hliq > 0) {
+    add(3, 'Zemin iyileştirme', 'Gevşek tabakalar sıkıştırma, jet-grout veya taş kolon gibi yöntemlerle iyileştirilebilir (geoteknik mühendisi tasarlar). Aşağıdaki karşılaştırmada etkisine bakın.');
+    if (B.found !== 'kazik') add(3, 'Kazıklı temel', 'Kazık ucu sıvılaşan bölgenin altındaki sağlam tabakaya inerse batma ve eğilme büyük ölçüde azalır. Radye tek başına yetmez.');
+    add(2, 'Yeraltı suyunu düşürmek', 'Drenaj ve su seviyesinin düşürülmesi sıvılaşan kalınlığı azaltır; bu kalıcı bir bakım gerektirir.');
+  }
+  if (B.era <= 1 || B.soft) add(3, 'Bina risk tespiti ve güçlendirme', '1998 öncesi binalarda ve yumuşak katı olanlarda lisanslı kuruluşça risk tespiti (6306 sayılı Kanun) yaptırın; sonuca göre güçlendirme veya yıkıp yeniden yapma değerlendirilir.');
+  if (R.tilt >= 0.3) add(2, 'Eğilme', 'Temel hizalama, enjeksiyonla kaldırma gibi çözümler vardır ancak yalnızca çok sınırlı eğilmelerde uygundur; mühendis değerlendirmesi şarttır.');
+  if (s.fault && s.fault.d < 5) add(2, 'Fay sakınım bandı', 'Fay hattına 5 km\'den yakın. Belediyeden fay sakınım bandı ve yüzey kırığı bilgisi isteyin.');
+  add(1, 'Evin içi', 'Kitaplık, dolap ve beyaz eşyayı duvara sabitleyin; ağır nesneleri alçak raflara koyun; yatağı pencere ve camdan uzak tutun.');
+  add(1, 'Hazırlık', 'Acil durum çantası, aile buluşma yeri, elektrik-su-gaz vanalarının yeri. Toplanma alanınızı e-Devlet / AFAD "Acil Toplanma Alanı Sorgulama" ile öğrenin.');
+  add(0, 'Deprem anında', 'ÇÖK–KAPAN–TUTUN: sağlam bir masanın altına girin, başınızı koruyun. Asansör kullanmayın, balkona atlamayın. Sarsıntı bitince merdivenle çıkın, gaz kokusu varsa vanayı kapatın.');
+  if (R.lc >= 2) add(0, 'Sıvılaşma belirtileri', 'Yerden su veya çamur fışkırıyor, zemin yumuşuyor ya da bina batıyorsa vakit kaybetmeden binadan uzaklaşın ve açık alana geçin.');
+  const C = ['#38bdf8', '#a3e635', '#fde047', '#fb923c']; const L = ['Her zaman', 'Evde', 'Önemli', 'Öncelikli'];
+  t.sort((a, b) => b[0] - a[0]);
+  $('tipsBox').innerHTML = t.map(x => `<div class="tip"><div class="ic" style="background:${C[x[0]]}">${x[0] >= 2 ? '!' : '✓'}</div><div><b>${x[1]}</b> <span class="est">${L[x[0]]}</span><small>${esc(x[2])}</small></div></div>`).join('');
+}
+function renderVar(R) {
+  const deep = Math.max(4, Math.ceil(R.deepLiq || 6)), V = [
+    ['Mevcut durum', null],
+    ['Zemin iyileştirme (6 m)', { improve: 6 }],
+    ['Drenaj (su −2 m)', { dgw: 2 }],
+    ['İyileştirme + drenaj', { improve: 6, dgw: 2 }],
+    ['Kazıklı temel', { found: 'kazik', pile: Math.min(25, deep + 2) }]
+  ].map(([n, o]) => { const r = o ? compute(Z, o) : R; return { n, r }; });
+  const mx = Math.max(.01, ...V.map(v => v.r.S));
+  $('varBox').innerHTML = `<div class="bars">${V.map(v => `<div style="margin:10px 0"><div class="row" style="justify-content:space-between;font-size:.84rem"><b>${v.n}</b><span class="mut tnum">LPI ${v.r.lpi.toFixed(1)} · batma ${(v.r.S * 100).toFixed(0)} cm · eğim ${v.r.tilt.toFixed(2)}°</span></div><div class="tr" style="height:9px;border-radius:5px;background:rgba(148,163,184,.14);overflow:hidden;margin-top:5px"><i style="display:block;height:100%;width:${Math.round(v.r.S / mx * 100)}%;background:${v.n === 'Mevcut durum' ? '#fb923c' : '#34d399'};border-radius:5px"></i></div></div>`).join('')}</div>
+  <p class="tiny mut">Kazık seçeneğinde uç derinliği ${Math.min(25, deep + 2)} m varsayıldı. İyileştirme, ilk 6 m\'deki gevşek katmanlara N ≥ 30 verir. Tasarım için geoteknik mühendisi gerekir.</p>`;
+}
+function renderReg() {
+  const reg = regionalList(); Z.reg = reg; const top = reg.slice(0, 12);
+  $('regBox').innerHTML = `<p class="small mut" style="margin-bottom:6px">Seçili senaryoda (M${(Z.site ? scenarioCalc(Z).mw : Z.scen.mw).toFixed(1)}) ilçe ön zemin sınıflarına göre en çok sıvılaşma beklenenler. Dokununca o ilçeye gider.</p>` +
+    top.map(r => `<div class="mah" data-reg="${esc(r.d[0])}|${esc(r.d[1])}"><i style="background:${LPI_C[r.lc]}"></i><span>${esc(r.d[1])} <em>· ${esc(r.d[0])}</em></span><em>LPI ${r.lpi.toFixed(1)} · ${r.pga.toFixed(2)} g · ${r.R.toFixed(0)} km</em></div>`).join('');
+  recolorDistricts();
+}
+function renderStruct(R) {
+  const v = {}; Object.keys(Z.str).forEach(k => v[k] = k === 'bs' ? Z.str[k] : +Z.str[k]);
+  const out = structCheck(v, R); const box = $('strBox'); if (!out) { box.innerHTML = '<p class="small mut">Tüm değerler sıfırdan büyük olmalı.</p>'; return; }
+  const bad = out.filter(o => o[0] === 2).length, tag = ['Bilgi', 'Dikkat', 'Sakıncalı'], col = ['var(--mut)', 'var(--yellow)', 'var(--red)'];
+  box.innerHTML = `<p><b>${bad ? bad + ' sakıncalı durum bulundu.' : 'Kontrol edilen maddelerde sakıncalı durum bulunmadı. Bu, bina güvenli demek değildir.'}</b></p>` +
+    out.map(o => `<p class="small" style="border-left:4px solid ${col[o[0]]};padding-left:10px;margin-top:8px"><b style="color:${col[o[0]]}">${tag[o[0]]}:</b> ${esc(o[1])}<br><span class="mut">Öneri: ${esc(o[2])}</span></p>`).join('');
+}
+
+/* ---------- Ana yeniden hesap ---------- */
+let rcT = 0;
+function recompute(now) {
+  const run = () => {
+    const sCalc = Z.site && !Z.site.busy;
+    Z.res = sCalc && Z.layers.length ? compute(Z) : null;
+    renderLoc(); renderSoil(); renderLayers(); renderEq(); renderRes(); drawSiteMark(); drawSim(simP); saveDraft();
+  };
+  if (now) run(); else { clearTimeout(rcT); rcT = setTimeout(run, 50); }
+}
+
+/* ---------- Girdi bağlama ---------- */
+function bindZemin() {
+  fillSelects();
+  $('zIl').onchange = () => { fillIlce(); const il = $('zIl').value; if ($('mahDet').open) loadPlaces(il); const d = DISTRICTS.find(x => x[0] === il); if (d) pickDistrict(il, d[1]); };
+  $('zIlce').onchange = () => { const il = $('zIl').value, ic = $('zIlce').value; if (ic) pickDistrict(il, ic); else renderMah(); drawMah(); };
+  $('zSearch').onclick = searchPlace; $('zq').onkeydown = e => { if (e.key === 'Enter') searchPlace(); };
+  $('zq').oninput = () => { if ($('mahDet').open) { renderMah(); drawMah(); } };
+  $('zGps').onclick = () => useGPS($('zGps'));
+  $('zHome').onclick = () => { if (!home) return toast('Önce Canlı sekmesinde "Konumumu kullan" ile evinizi kaydedin.'); setSite(+home.lat.toFixed(5), +home.lon.toFixed(5), { label: 'Evim', zoom: 15 }); };
+  $('mahDet').addEventListener('toggle', () => { if ($('mahDet').open) { const il = $('zIl').value; loadPlaces(il); } });
+  $('mahBatch').onclick = batchMah;
+  $('mahList').onclick = e => { const r = e.target.closest('.mah'); if (r) pickPlace(curPlaces[+r.dataset.i]); };
+  $('zProf').onchange = () => { const i = +$('zProf').value; Z.profIdx = i; Z.layers = P[i].l.map(x => x.slice()); Z.gw = P[i].gw; Z.auto = false; Z.user = false; recompute(true); };
+  $('zGw').oninput = () => { Z.gw = clamp(+$('zGw').value || 0, 0, 20); Z.auto = false; recompute(); };
+  $('ltb').oninput = e => {
+    const t = e.target; if (t.dataset.r == null) return; const r = +t.dataset.r, c = +t.dataset.c;
+    Z.layers[r][c] = c === 3 ? +t.checked : (t.value === '' ? NaN : +t.value); Z.auto = false; Z.user = true;
+    if (Z.layers.every(l => l[0] > 0 && l[1] >= 0 && l[2] >= 0)) { Z.layers.sort((a, b) => a[0] - b[0]); recompute(); }
+  };
+  $('ltb').onclick = e => { const b = e.target.closest('[data-del]'); if (!b || Z.layers.length < 2) return; Z.layers.splice(+b.dataset.del, 1); Z.user = true; Z.auto = false; recompute(true); };
+  $('ltAdd').onclick = () => { const d = Z.layers.length ? Z.layers[Z.layers.length - 1][0] : 0; Z.layers.push([Math.min(20, d + 3), 10, 10, 0]); Z.user = true; Z.auto = false; recompute(true); };
+  $('ltAuto').onclick = () => { if (!Z.site) return; applyAuto(); recompute(true); };
+  $('zScen').onchange = () => {
+    const v = $('zScen').value; Z.scenManual = true;
+    if (v.startsWith('seg:')) { Z.scen.type = 'seg'; Z.scen.seg = v.slice(4); Z.scen.mw = segMwFromLength(SEGMENTS.find(s => s.id === Z.scen.seg)); }
+    else if (v === 'last') { const q = lastMarmaraQuake(); if (!q) { toast('Canlı akışta henüz Marmara depremi yok.'); renderEq(); return; } setScenFromQuake(q); }
+    else { Z.scen.type = 'custom'; }
+    recompute(true);
+  };
+  $('zMw').oninput = () => { Z.scen.mw = +$('zMw').value; recompute(); };
+  $('zR').oninput = () => { Z.scen.R = clamp(+$('zR').value || 1, .5, 300); recompute(); };
+  $('zPga').oninput = () => { const v = +$('zPga').value; Z.scen.pgaOver = v > 0 ? v : null; recompute(); };
+  const bmap = { bNf: ['nf', 1], bFh: ['fh', 1], bB: ['B', 1], bDf: ['df', 1], bPile: ['pile', 1] };
+  Object.entries(bmap).forEach(([id, [k]]) => { $(id).oninput = () => { const v = +$(id).value; if (v > 0) { Z.bld[k] = k === 'nf' ? Math.round(v) : v; recompute(); } }; });
+  document.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { Z.bld.nf = clamp(Z.bld.nf + +b.dataset.d, 1, 30); $('bNf').value = Z.bld.nf; recompute(true); });
+  $('bEra').onchange = () => { Z.bld.era = +$('bEra').value; recompute(true); };
+  $('bFound').onchange = () => { Z.bld.found = $('bFound').value; $('bPileW').hidden = Z.bld.found !== 'kazik'; recompute(true); };
+  $('bSoft').onchange = () => { Z.bld.soft = $('bSoft').checked; recompute(true); };
+  ['bc', 'bs', 'cb', 'ch', 'bn', 'bd', 'ed', 'es', 'kw', 'kh', 'nc', 'nk'].forEach(k => { $('s_' + k).oninput = $('s_' + k).onchange = () => { Z.str[k] = $('s_' + k).value; if (Z.res) renderStruct(Z.res); saveDraft(); }; });
+  $('regBox').onclick = e => { const r = e.target.closest('[data-reg]'); if (!r) return; const [il, ic] = r.dataset.reg.split('|'); pickDistrict(il, ic); };
+  $('simPlay').onclick = playSim;
+  $('simSeek').oninput = () => { stopSim(); drawSim(+$('simSeek').value / 1000); };
+  $('saveBtn').onclick = saveSim;
+}
+function syncInputs() {
+  const b = Z.bld; $('bNf').value = b.nf; $('bFh').value = b.fh; $('bB').value = b.B; $('bDf').value = b.df; $('bPile').value = b.pile; $('bEra').value = b.era; $('bFound').value = b.found; $('bSoft').checked = b.soft; $('bPileW').hidden = b.found !== 'kazik';
+  Object.keys(Z.str).forEach(k => $('s_' + k).value = Z.str[k]); $('zPga').value = Z.scen.pgaOver || '';
+}
+function lastMarmaraQuake() { const m = quakes.filter(inMar).filter(q => q.mag >= 3.5); return m.length ? m.reduce((a, b) => b.mag > a.mag ? b : a) : null; }
+function setScenFromQuake(q) { Z.scen.type = 'last'; Z.scen.mw = clamp(+q.mag.toFixed(1), 4.5, 8); Z.scen.epi = [q.lat, q.lon]; Z.scen.name = `M${q.mag.toFixed(1)} ${q.place}`; Z.scen.pgaOver = null; }
+function quakeToScenario(id) {
+  const q = quakes.find(x => x.id === id); if (!q) return; setScenFromQuake(q); go('zemin');
+  if (!Z.site) { const nd = nearestDistrict([q.lat, q.lon], 80); if (nd) return setSite(nd.d[2], nd.d[3], { label: `${nd.d[1]}, ${nd.d[0]}`, il: nd.d[0], ilce: nd.d[1] }); }
+  recompute(true); toast('Deprem senaryoya aktarıldı');
+}
+
+/* ---------- 2B kesit animasyonu ---------- */
+let simP = 1, simRaf = 0;
+const rnd = i => { const v = Math.sin(i * 127.1 + 3.7) * 43758.5453; return v - Math.floor(v); };
+const ramp = p => { const u = clamp((p - 0.3) / 0.55, 0, 1); return u * u * (3 - 2 * u); };
+function stopSim() { cancelAnimationFrame(simRaf); simRaf = 0; }
+function playSim() {
+  stopSim(); if (!Z.res) return toast('Önce bir konum seçin.');
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) { drawSim(1); return; }
+  const t0 = performance.now();
+  const step = t => { const u = Math.min(1, (t - t0) / 10000); simP = u; $('simSeek').value = Math.round(u * 1000); drawSim(u); simRaf = u < 1 ? requestAnimationFrame(step) : 0; };
+  simRaf = requestAnimationFrame(step);
+}
+function drawSim(p) {
+  simP = p; const cv = $('sim'); if (!cv) return; const W = 640, H = 400, d = Math.min(2.5, devicePixelRatio || 1);
+  if (cv.width !== W * d) { cv.width = W * d; cv.height = H * d; }
+  const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0);
+  const R = Z.res; const G = 150, sc = 9;
+  const sky = c.createLinearGradient(0, 0, 0, G); sky.addColorStop(0, '#173a63'); sky.addColorStop(1, '#2f6aa0'); c.fillStyle = sky; c.fillRect(0, 0, W, G + 2);
+  if (!R) { c.fillStyle = '#0a101d'; c.fillRect(0, G, W, H - G); c.fillStyle = '#93a1b8'; c.font = '600 15px system-ui'; c.textAlign = 'center'; c.fillText('Konum seçince kesit burada çizilir', W / 2, H / 2 + 20); return; }
+  const q = ramp(p), live = p > 0 && p < 1, t = p * 10, pga = R.sc.pga;
+  const shake = live ? Math.sin(t * 23) * pga * 16 * Math.min(1, p * 6) * (1 - p * 0.7) : 0;
+  const Y = z => G + Math.min(z, 20) * sc;
+  c.save(); c.translate(shake, 0);
+  // katmanlar
+  let top = 0, k = 0;
+  Z.layers.forEach((l, i) => {
+    if (top >= 20) return; const y0 = Y(top), y1 = Y(l[0]), m = R.lp.mins[i], liq = m !== null && m < 1;
+    c.fillStyle = l[3] ? '#9a6b4f' : (l[1] >= 60 && l[2] <= 5) ? '#7f8286' : l[1] >= 30 ? '#a89a80' : l[1] >= 15 ? '#c2a56d' : '#d6b97f'; c.fillRect(-20, y0, W + 40, y1 - y0);
+    if (liq) { c.globalAlpha = .5 * q; c.fillStyle = '#4f8fbf'; c.fillRect(-20, y0, W + 40, y1 - y0); c.globalAlpha = 1; }
+    for (let n = 0; n < (y1 - y0) * 3.4; n++) {
+      k++; let x = rnd(k) * W, y = y0 + 2 + rnd(k + 999) * (y1 - y0 - 4);
+      if (liq && live) { x += Math.sin(t * 9 + k) * 3 * q; y += Math.cos(t * 7 + k * 2) * 2 * q; }
+      c.fillStyle = l[3] ? '#6e4a35' : '#7a6038'; if (l[3]) c.fillRect(x, y, 7, 1.5); else { c.beginPath(); c.arc(x, y, l[1] >= 30 ? 2.3 : 1.6, 0, 7); c.fill(); }
+    }
+    if (liq && live && q > 0) for (let n = 0; n < 14; n++) { const u = (rnd(n + i * 31) + t * .35) % 1; c.fillStyle = '#7dd3fc'; c.beginPath(); c.arc(rnd(n + i * 57) * W, y1 - u * (y1 - y0), 1.9, 0, 7); c.fill(); }
+    c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(-20, y0, W + 40, 1); top = l[0];
+  });
+  if (Z.gw <= 20) { c.strokeStyle = '#38bdf8'; c.lineWidth = 2; c.setLineDash([8, 5]); c.beginPath(); c.moveTo(0, Y(Z.gw)); c.lineTo(W, Y(Z.gw)); c.stroke(); c.setLineDash([]); }
+  c.fillStyle = '#5a8a3a'; c.fillRect(-20, G - 3, W + 40, 4);
+  // bina
+  const B = Z.bld, nf = B.nf, Hm = nf * B.fh, bs = Math.min(9, 150 / Hm, 300 / B.B), wp = B.B * bs, hp = Hm * bs, fl = hp / nf, cols = Math.max(2, Math.round(wp / 24));
+  const exs = 4, sink = R.S * sc * exs * q, tiltR = Math.min(0.22, R.tilt / R2D * 4) * q * (Z.res.diff >= 0 ? 1 : -1);
+  c.save(); c.translate(W / 2, G + sink); c.rotate(tiltR);
+  const dfp = Math.min(B.df, 5) * bs * .6; c.fillStyle = '#4b5563'; c.fillRect(-wp / 2 - 6, 0, wp + 12, dfp + 6);
+  const damaged = R.dmg[2] > .5 && q > .5, flex = live ? Math.sin(t * 23) * pga * 3 * Math.min(1, p * 6) : 0;
+  for (let f = 0; f < nf; f++) {
+    const yb = -f * fl, s1 = flex * Math.pow(f / nf, 1.5), s2 = flex * Math.pow((f + 1) / nf, 1.5);
+    c.fillStyle = f % 2 ? '#d6cfc2' : '#e2dccf'; c.beginPath(); c.moveTo(-wp / 2 + s1, yb); c.lineTo(wp / 2 + s1, yb); c.lineTo(wp / 2 + s2, yb - fl); c.lineTo(-wp / 2 + s2, yb - fl); c.closePath(); c.fill();
+    c.strokeStyle = '#8d857a'; c.lineWidth = .8; c.stroke();
+    for (let j = 0; j < cols; j++) { if (f === 0 && j === Math.floor(cols / 2)) continue; const xx = -wp / 2 + wp * (j + .5) / cols + (s1 + s2) / 2; c.fillStyle = (live && q > .4 && rnd(f * 9 + j) < .2) ? '#0b0f19' : '#3d5a73'; c.fillRect(xx - wp / cols * .2, yb - fl * .72, wp / cols * .4, Math.min(fl * .45, 11)); }
+  }
+  c.fillStyle = '#6b4a32'; c.fillRect(-5, -Math.min(16, fl * .7), 10, Math.min(16, fl * .7));
+  c.fillStyle = '#9c4a38'; c.fillRect(-wp / 2 - 4 + flex, -hp - 6, wp + 8, 6);
+  if (damaged) { c.strokeStyle = '#2b2118'; c.lineWidth = 1.2; for (let n = 0; n < Math.min(10, Math.round(R.dmg[2] * 14)); n++) { const x = (rnd(n + 5) - .5) * wp * .8, y = -rnd(n + 11) * hp * .85; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 5, y - 6); c.lineTo(x - 2, y - 12); c.stroke(); } }
+  c.restore();
+  // kum kaynamaları
+  if (R.lc >= 2 && q > .2) {
+    c.strokeStyle = '#3b2d1c'; c.lineWidth = 1.5;[[110, -1], [W - 130, 1], [W - 70, 1]].forEach(([x, s]) => { c.beginPath(); c.moveTo(x, G - 2); c.lineTo(x + s * 4 * q, G + 8 * q); c.lineTo(x - s * 2 * q, G + 17 * q); c.stroke(); });
+    [70, W - 80].forEach((x, n) => { c.fillStyle = '#b89a66'; c.beginPath(); c.moveTo(x - 20 * q, G - 2); c.lineTo(x, G - 2 - 9 * q); c.lineTo(x + 20 * q, G - 2); c.fill(); if (live) for (let j = 0; j < 12; j++) { const u = (rnd(j + n * 50) + t * .9) % 1; c.fillStyle = '#7dd3fc'; c.beginPath(); c.arc(x + (rnd(j + n * 9) - .5) * 26 * u, G - 9 * q - Math.sin(u * Math.PI) * 24 * q, 1.6, 0, 7); c.fill(); } });
+  }
+  c.restore();
+  // etiketler
+  c.font = '600 10.5px system-ui,sans-serif'; c.textAlign = 'left'; top = 0;
+  Z.layers.forEach((l, i) => { if (top < 20) { const m = R.lp.mins[i], lab = `${top}–${l[0]} m  N=${l[1]}${l[3] ? ' kil' : ''}  ${m === null ? 'FS —' : 'FS ' + (m > 2 ? '>2' : m.toFixed(2))}`, y = Y(top) + 3, w = c.measureText(lab).width + 10; c.fillStyle = m !== null && m < 1 ? 'rgba(254,202,202,.95)' : 'rgba(255,255,255,.88)'; c.fillRect(4, y, w, 15); c.fillStyle = '#0b0f19'; c.fillText(lab, 9, y + 11); } top = l[0]; });
+  c.fillStyle = 'rgba(10,15,27,.78)'; c.fillRect(8, 8, 168, 44); c.fillStyle = '#e2e8f0'; c.font = '600 10.5px system-ui'; c.fillText('Deprem kaydı (temsili)', 14, 22);
+  c.strokeStyle = '#f87171'; c.lineWidth = 1; c.beginPath();
+  for (let x = 0; x <= 150; x++) { const u = x / 150, env = Math.min(1, u * 6) * (1 - u * .7), y = 40 + (u <= p ? Math.sin(u * 150) * Math.sin(u * 47 + 1) * env * 9 : 0); x ? c.lineTo(14 + x, y) : c.moveTo(14 + x, y); }
+  c.stroke();
+  c.fillStyle = 'rgba(10,15,27,.78)'; c.fillRect(W - 176, 8, 168, 44); c.fillStyle = '#e2e8f0'; c.fillText('Boşluk suyu basıncı', W - 170, 22);
+  c.fillStyle = '#243049'; c.fillRect(W - 170, 31, 156, 10); c.fillStyle = '#38bdf8'; c.fillRect(W - 170, 31, 156 * (R.lc >= 1 ? Math.min(1, Math.max(0, (p - .05) / .5)) : .25 * Math.min(1, p * 2)), 10);
+  const msg = p === 0 ? 'Deprem öncesi' : p < .2 ? '1. Sarsıntı başlıyor' : p < .5 ? (R.lc >= 1 ? '2. Su basıncı artıyor' : '2. Sarsıntı sürüyor') : p < .85 ? (R.Hliq > 0 ? '3. Sıvılaşma: bina batıyor' : '3. Belirgin sıvılaşma beklenmiyor') : '4. Deprem sonrası durum';
+  c.fillStyle = 'rgba(10,15,27,.85)'; c.fillRect(W / 2 - 110, H - 30, 220, 22); c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(msg, W / 2, H - 15);
+  c.textAlign = 'right'; c.fillStyle = 'rgba(255,255,255,.95)'; c.font = '700 13px system-ui'; c.fillText(`Batma: ${(R.S * q * 100).toFixed(0)} cm`, W - 12, G - 28); c.fillText(`Eğim: ${(R.tilt * q).toFixed(1)}°`, W - 12, G - 11);
+}
+
+/* =====================================================================
+   4) HESAP (cihazda hesap + isteğe bağlı Google)  5) KATALOG  6) YÖNLENDİRME
+   ===================================================================== */
+let session = store.get('mp_session');
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+async function hashPass(pass, saltB64) {
+  if (!crypto?.subtle) throw Error('secure');
+  const salt = saltB64 ? Uint8Array.from(atob(saltB64), c => c.charCodeAt(0)) : crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 120000, hash: 'SHA-256' }, key, 256);
+  return { salt: b64(salt), hash: b64(bits) };
+}
+const uid = () => session ? session.email || session.sub || 'user' : 'guest';
+const simKey = () => 'mp_sims_' + uid();
+function simList() { return store.get(simKey(), []) || []; }
+function setSession(u) {
+  const prev = simList(); session = u; store.set('mp_session', u); store.set('mp_onboarded', 1); renderAvatar();
+  const g = store.get('mp_sims_guest', []) || [];
+  if (u && g.length) { store.set(simKey(), [...g, ...simList()]); store.del('mp_sims_guest'); toast('Misafir kayıtlarınız hesabınıza taşındı'); }
+  renderProfile(); if (curTab === 'katalog') renderCatalog();
+}
+function signOut() { session = null; store.del('mp_session'); renderAvatar(); renderProfile(); if (curTab === 'katalog') renderCatalog(); toast('Çıkış yapıldı'); }
+function renderAvatar() {
+  const a = $('avatar'); a.innerHTML = '';
+  if (session?.picture) { const i = document.createElement('img'); i.src = session.picture; i.alt = ''; i.referrerPolicy = 'no-referrer'; a.append(i); }
+  else if (session) a.textContent = (session.name || session.email || '?').trim()[0].toLocaleUpperCase('tr');
+  else a.innerHTML = icon('user');
+  a.onclick = () => go('profil');
+}
+let gisReady = null;
+function loadGIS() {
+  if (!CONFIG.GOOGLE_CLIENT_ID) return Promise.reject(Error('noid'));
+  return gisReady ||= new Promise((ok, no) => {
+    const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
+    sc.onload = () => { try { google.accounts.id.initialize({ client_id: CONFIG.GOOGLE_CLIENT_ID, callback: onGoogle, ux_mode: 'popup' }); ok(); } catch (e) { no(e); } };
+    sc.onerror = () => { gisReady = null; no(Error('blocked')); }; document.head.append(sc);
+  });
+}
+function onGoogle(resp) {
+  try {
+    const p = JSON.parse(decodeURIComponent(escape(atob(resp.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))));
+    setSession({ name: p.name, email: p.email, picture: p.picture, provider: 'google', sub: p.sub }); closeWelcome(); toast('Hoş geldiniz, ' + (p.given_name || p.name));
+  } catch { toast('Google yanıtı okunamadı.'); }
+}
+function googleHelp() {
+  openSheet('Google ile giriş', `<div class="callout warn">${CONFIG.GOOGLE_CLIENT_ID ? 'Google girişi yüklenemedi. Bağlantınızı kontrol edin.' : 'Google girişi henüz etkin değil. Siteyi yayınlayan kişi bunu bir kez, yaklaşık 5 dakikada açar.'}</div>
+  <ol style="margin-left:18px;color:#cbd5e1;display:flex;flex-direction:column;gap:6px">
+  <li>console.cloud.google.com adresinde proje oluşturun.</li><li>API'ler ve Hizmetler → OAuth izin ekranı → "Harici".</li>
+  <li>Kimlik bilgileri → OAuth istemci kimliği → "Web uygulaması"; yetkili JavaScript kaynağına sitenizin adresini ekleyin (örn. https://marmara-pulse.onrender.com).</li>
+  <li>Verilen kimliği <code>index.html</code> içindeki <code>CONFIG.GOOGLE_CLIENT_ID</code> alanına yapıştırın.</li></ol>
+  <p>O zamana kadar e-posta ile cihazda hesap açabilir veya misafir devam edebilirsiniz.</p>`);
+}
+function authBlock(host, done) {
+  host.innerHTML = `<div id="gHost"></div><div class="or">veya e-posta ile</div>
+  <form id="authF" class="stk" novalidate>
+    <div class="field" id="aNW" hidden><label for="aN">Adınız</label><input id="aN" autocomplete="name" placeholder="Adınız"></div>
+    <div class="field"><label for="aE">E-posta</label><input id="aE" type="email" autocomplete="email" placeholder="ornek@eposta.com"></div>
+    <div class="field"><label for="aP">Parola</label><input id="aP" type="password" autocomplete="current-password" placeholder="En az 8 karakter"></div>
+    <div class="err" id="aErr"></div>
+    <button class="btn pri wide" id="aGo" type="submit">Giriş yap</button>
+    <button class="btn ghost wide" id="aMode" type="button">Hesabınız yok mu? Hesap oluşturun</button>
+  </form>`;
+  let reg = false; const q = s => host.querySelector(s);
+  const g = q('#gHost'); g.innerHTML = `<button class="btn wide gbtn" type="button">${icon('g')}Google ile devam et</button>`;
+  g.firstChild.onclick = googleHelp;
+  loadGIS().then(() => { const box = document.createElement('div'); box.style.cssText = 'display:flex;justify-content:center;min-height:44px'; g.replaceChildren(box); google.accounts.id.renderButton(box, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: 'tr', width: 320 }); }).catch(() => { });
+  q('#aMode').onclick = () => { reg = !reg; q('#aNW').hidden = !reg; q('#aGo').textContent = reg ? 'Hesap oluştur' : 'Giriş yap'; q('#aMode').textContent = reg ? 'Hesabınız var mı? Giriş yapın' : 'Hesabınız yok mu? Hesap oluşturun'; q('#aErr').textContent = ''; };
+  q('#authF').onsubmit = async e => {
+    e.preventDefault(); const err = q('#aErr'); err.textContent = '';
+    const email = q('#aE').value.trim().toLowerCase(), pass = q('#aP').value, name = q('#aN').value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err.textContent = 'Geçerli bir e-posta yazın.';
+    if (pass.length < 8) return err.textContent = 'Parola en az 8 karakter olmalı.';
+    const users = store.get('mp_users', {}) || {}; q('#aGo').disabled = true;
+    try {
+      if (reg) {
+        if (users[email]) return err.textContent = 'Bu e-posta ile bu cihazda zaten hesap var.';
+        if (!name) return err.textContent = 'Adınızı yazın.';
+        const h = await hashPass(pass); users[email] = { name, ...h }; store.set('mp_users', users);
+        setSession({ name, email, provider: 'local' }); done(`Hoş geldiniz, ${name}`);
+      } else {
+        const u = users[email]; if (!u) return err.textContent = 'Bu cihazda bu e-postayla hesap yok. Önce hesap oluşturun.';
+        const h = await hashPass(pass, u.salt); if (h.hash !== u.hash) return err.textContent = 'Parola yanlış.';
+        setSession({ name: u.name, email, provider: 'local' }); done(`Tekrar hoş geldiniz, ${u.name}`);
+      }
+    } catch (x) { err.textContent = x.message === 'secure' ? 'Hesap için güvenli bağlantı (https) gerekir.' : 'Bir sorun oluştu.'; } finally { q('#aGo').disabled = false; }
+  };
+}
+function renderProfile() {
+  const b = $('profBox'); if (!b) return;
+  if (!session) {
+    b.innerHTML = `<div class="card"><div class="kicker">Oturum</div><h2 style="margin:6px 0 4px;font-size:1.3rem">Giriş yapın veya hesap açın</h2>
+    <p class="small mut" style="margin-bottom:14px">Hesapla simülasyonlarınız adınıza kaydedilir. Hesaplar bu cihazda saklanır; başka cihazda görünmez.</p><div class="stk" id="pAuth"></div></div>`;
+    authBlock($('pAuth'), m => { toast(m); go('zemin'); });
+  } else {
+    const n = simList().length;
+    b.innerHTML = `<div class="card"><div class="prof-top"><div class="ibtn avatar" style="width:64px;height:64px;font-size:1.6rem;cursor:default">${session.picture ? `<img src="${esc(session.picture)}" alt="" referrerpolicy="no-referrer">` : esc((session.name || '?')[0].toLocaleUpperCase('tr'))}</div>
+    <div style="min-width:0"><h2 style="margin:0;font-size:1.2rem">${esc(session.name || '')}</h2><div class="small mut" style="overflow-wrap:anywhere">${esc(session.email || '')} · ${session.provider === 'google' ? 'Google hesabı' : 'Cihaz hesabı'}</div></div></div></div>
+    <div class="card"><div class="lrow"><div class="t"><b>Kayıtlı simülasyon</b><small>${n} adet</small></div><button class="btn" data-pg="katalog">Kataloğu aç</button></div>
+    <div class="lrow"><div class="t"><b>Evim</b><small>${home ? home.lat.toFixed(3) + '°K, ' + home.lon.toFixed(3) + '°D' : 'Canlı sekmesinde "Konumumu kullan" ile kaydedin'}</small></div>${home ? '<button class="btn" data-pg="evim">Analiz et</button>' : ''}</div>
+    <div class="lrow"><div class="t"><b>Uyarı eşiği</b><small>M ${prefs.mag}+ · ${prefs.dist} km</small></div><button class="btn" data-pg="canli">Değiştir</button></div></div>
+    <div class="card"><button class="btn wide" data-pg="out">${icon('out')}Çıkış yap</button><button class="btn danger wide" style="margin-top:8px" data-pg="del">Hesabı ve kayıtlarımı bu cihazdan sil</button></div>`;
+    b.onclick = e => { const x = e.target.closest('[data-pg]'); if (!x) return; const a = x.dataset.pg;
+      if (a === 'out') signOut(); else if (a === 'evim') { go('zemin'); setSite(+home.lat.toFixed(5), +home.lon.toFixed(5), { label: 'Evim', zoom: 15 }); } else if (a === 'del') {
+        if (x.dataset.sure) { const us = store.get('mp_users', {}) || {}; delete us[session.email]; store.set('mp_users', us); store.del(simKey()); signOut(); } else { x.dataset.sure = 1; x.textContent = 'Emin misiniz? Tekrar dokunun'; }
+      } else go(a); };
+  }
+}
+/* ---------- Karşılama ---------- */
+function showWelcome() { $('welcome').hidden = false; $('welcome').classList.remove('out'); authBlock($('wAuth'), m => { toast(m); closeWelcome(); });
+  const sk = document.createElement('button'); sk.className = 'btn ghost wide'; sk.textContent = 'Misafir olarak devam et'; sk.onclick = () => { store.set('mp_onboarded', 1); closeWelcome(); }; $('wAuth').append(sk); wave(); }
+function closeWelcome() { store.set('mp_onboarded', 1); $('welcome').classList.add('out'); setTimeout(() => $('welcome').hidden = true, 500); }
+function wave() {
+  const cv = $('wcv'), c = cv.getContext('2d'), W = cv.width, H = cv.height; let t = 0;
+  const f = () => { if ($('welcome').hidden) return; t += .02; c.clearRect(0, 0, W, H); c.strokeStyle = '#10b981'; c.lineWidth = 3; c.lineJoin = 'round'; c.beginPath();
+    for (let x = 0; x <= W; x += 3) { const u = x / W, dd = (u - .5 + Math.sin(t * .5) * .05) * 6, env = Math.exp(-dd * dd), y = H / 2 + Math.sin(x * .09 + t * 6) * env * 56 * Math.sin(x * .017 + 1) + Math.sin(x * .3 + t * 2) * 2; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); requestAnimationFrame(f); }; f();
+}
+
+/* ---------- Katalog ---------- */
+const PRESETS = [
+  { n: '1999 Gölcük depremi — Adapazarı ovası', d: 'Alüvyon ovada sıvılaşma ve bina batması; 5 katlı eski bina.', p: ['Sakarya', 'Adapazarı', 40.78, 30.403], s: { type: 'custom', mw: 7.6, R: 12 }, b: { nf: 5, era: 1, found: 'yuzey', B: 11 } },
+  { n: '1999 Gölcük depremi — Gölcük kıyısı', d: 'Fay hattına yakın kıyı alüvyonu.', p: ['Kocaeli', 'Gölcük', 40.717, 29.82], s: { type: 'custom', mw: 7.6, R: 3 }, b: { nf: 4, era: 1, found: 'yuzey', B: 12 } },
+  { n: '1999 Düzce depremi — Düzce ovası', d: 'Mw 7,2; Düzce ovası alüvyonu.', p: ['Düzce', 'Merkez', 40.843, 31.157], s: { type: 'custom', mw: 7.2, R: 8 }, b: { nf: 5, era: 1, found: 'yuzey', B: 12 } },
+  { n: '2022 Gölyaka depremi — Gölyaka', d: 'Mw 5,9; göl çevresi yumuşak çökel.', p: ['Düzce', 'Gölyaka', 40.778, 30.995], s: { type: 'custom', mw: 5.9, R: 6 }, b: { nf: 3, era: 2, found: 'yuzey', B: 10 } },
+  { n: 'Beklenen Marmara depremi — Avcılar', d: 'Orta Marmara segmenti kırılır; İstanbul batısı.', p: ['İstanbul', 'Avcılar', 40.979, 28.721], s: { type: 'seg', seg: 'orta' }, b: { nf: 8, era: 1, found: 'yuzey', B: 14 } },
+  { n: 'Beklenen Marmara depremi — Zeytinburnu dolgusu', d: 'Kıyı dolgusunda yüksek katlı bina.', p: ['İstanbul', 'Zeytinburnu', 40.994, 28.904], s: { type: 'seg', seg: 'orta' }, b: { nf: 10, era: 2, found: 'radye', B: 16 } },
+  { n: 'Adalar segmenti — Kartal / Pendik', d: 'Kilitli Adalar segmenti kırılır; Anadolu yakası kıyısı.', p: ['İstanbul', 'Kartal', 40.889, 29.187], s: { type: 'seg', seg: 'adalar' }, b: { nf: 6, era: 2, found: 'yuzey', B: 12 } },
+  { n: 'Ganos segmenti — Tekirdağ', d: 'Batı Marmara; 1912\'den beri biriken açık.', p: ['Tekirdağ', 'Süleymanpaşa', 40.978, 27.511], s: { type: 'seg', seg: 'ganos' }, b: { nf: 5, era: 2, found: 'yuzey', B: 12 } },
+  { n: 'İzmit segmenti — Derince', d: '1999\'da kırılan segmentin tekrarı (yapay).', p: ['Kocaeli', 'Derince', 40.756, 29.83], s: { type: 'seg', seg: 'izmit' }, b: { nf: 6, era: 3, found: 'radye', B: 14 } },
+  { n: 'Çınarcık havzası — Yalova', d: 'Adalar segmentine yakın kıyı alüvyonu.', p: ['Yalova', 'Merkez', 40.655, 29.273], s: { type: 'seg', seg: 'adalar' }, b: { nf: 5, era: 2, found: 'yuzey', B: 12 } }
+];
+let catTab = 'on', catSel = new Set();
+function miniSvg(r, b) {
+  const nf = b.nf, H = Math.min(60, 8 + nf * 6), W = Math.min(70, 20 + b.B * 2.2), tilt = Math.min(14, r.tilt * 3.5) * (r.diff >= 0 ? 1 : -1), sink = Math.min(14, r.S * 40);
+  const col = RISK_C[r.sc4]; let fl = ''; for (let i = 1; i < nf; i++) fl += `<line x1="${-W / 2}" x2="${W / 2}" y1="${-H * i / nf}" y2="${-H * i / nf}" stroke="#0a101d" stroke-width=".8"/>`;
+  return `<svg viewBox="0 0 200 96"><rect y="62" width="200" height="34" fill="${r.lc >= 2 ? '#4f8fbf' : '#8a7452'}" opacity=".85"/><rect y="60" width="200" height="3" fill="#5a8a3a"/><g transform="translate(100 ${62 + sink}) rotate(${tilt})"><rect x="${-W / 2}" y="${-H}" width="${W}" height="${H}" fill="#d6cfc2"/>${fl}<rect x="${-W / 2 - 2}" y="${-H - 3}" width="${W + 4}" height="3" fill="#9c4a38"/></g><circle cx="182" cy="14" r="8" fill="${col}"/><text x="182" y="17.5" font-size="9" font-weight="800" text-anchor="middle" fill="#0b0f19">${r.score}</text></svg>`;
+}
+function renderCatalog() {
+  const box = $('catBox'), sims = simList();
+  let h = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><div class="kicker">Katalog</div><h2 style="font-size:1.3rem">Simülasyon kataloğu</h2></div>
+  <button class="btn pri" data-c="new">${icon('build')}Yeni simülasyon</button></div>
+  <div class="seg"><button data-ct="on" class="${catTab === 'on' ? 'on' : ''}">Simülasyonlarım (${sims.length})</button><button data-ct="pre" class="${catTab === 'pre' ? 'on' : ''}">Hazır senaryolar (${PRESETS.length})</button></div>`;
+  if (catTab === 'pre') {
+    h += `<div class="cat">${PRESETS.map((p, i) => `<div class="cc"><div><div class="kicker">${esc(p.p[0])} · ${esc(p.p[1])}</div><h3 style="margin-top:4px">${esc(p.n)}</h3></div><p class="small mut">${esc(p.d)}</p><div class="meta"><span class="chip">${p.s.type === 'seg' ? 'Segment: ' + esc(SEGMENTS.find(s => s.id === p.s.seg).n.split(' (')[0]) : 'M' + p.s.mw}</span><span class="chip">${p.b.nf} kat</span><span class="chip">${ERA_N[p.b.era]}</span></div><div class="acts"><button class="btn pri" data-pre="${i}">${icon('play')}Çalıştır</button></div></div>`).join('')}</div>
+    <p class="small mut" style="margin-top:12px">Hazır senaryolar ilçe ön sınıflarıyla çalışır; çevrim içiyken konumun eğim analiziyle iyileştirilir. Parametreleri sonra değiştirebilirsiniz.</p>`;
+  } else if (!sims.length) {
+    h += `<div class="card empty"><p style="margin-bottom:12px">Henüz kayıtlı simülasyon yok.</p><p class="small">Zemin ve Bina sekmesinde bir analiz yapıp "Kataloğa kaydet" düğmesine basın ya da hazır bir senaryoyu çalıştırıp kaydedin.</p><div class="row" style="justify-content:center;margin-top:14px"><button class="btn pri" data-c="new">Analiz başlat</button><button class="btn" data-ct="pre">Hazır senaryolar</button></div></div>`;
+  } else {
+    h += `<div class="row" style="margin-bottom:10px"><button class="btn" data-c="cmp" ${catSel.size < 2 ? 'disabled' : ''}>Karşılaştır (${catSel.size})</button><button class="btn" data-c="csv">${icon('dl')}CSV</button><span class="small mut">Karşılaştırmak için kartların köşesine dokunun.</span></div>
+    <div class="cat">${sims.map(s => `<div class="cc ${catSel.has(s.id) ? 'sel' : ''}" data-id="${s.id}"><button class="pick" data-sel="${s.id}" aria-label="Seç">${catSel.has(s.id) ? '✓' : ''}</button><div class="mini">${miniSvg(s.res, s.bld)}</div><div><h3>${esc(s.name)}</h3><div class="small mut">${esc(s.site.label)}</div></div>
+    <div class="meta"><span class="chip">M${s.scen.mwShown.toFixed(1)}</span><span class="chip">${s.bld.nf} kat</span><span class="chip" style="color:${RISK_C[s.res.sc4]}">${RISK_N[s.res.sc4]} risk</span></div>
+    <div class="small mut tnum">Batma ${Math.round(s.res.S * 100)} cm · eğim ${s.res.tilt.toFixed(2)}° · LPI ${s.res.lpi.toFixed(1)}<br>${new Date(s.ts).toLocaleDateString('tr-TR')}</div>
+    <div class="acts"><button class="btn pri" data-open="${s.id}">Aç</button><button class="btn danger" data-del="${s.id}" aria-label="Sil">${icon('trash')}</button></div></div>`).join('')}</div><div id="cmpBox" style="margin-top:14px"></div>`;
+  }
+  if (!session) h += `<div class="callout" style="margin-top:14px">Misafir olarak kaydediyorsunuz; kayıtlar bu cihazda tutulur. <a href="#profil" data-c="login">Giriş yaparsanız</a> hesabınıza taşınır.</div>`;
+  box.innerHTML = h;
+}
+function saveSim() {
+  if (!Z.res) return toast('Önce bir konum seçin.');
+  const name = $('saveName').value.trim() || `${Z.site.label.split(',')[0]} · M${Z.res.sc.mw.toFixed(1)}`;
+  const rec = { id: 's' + Date.now().toString(36), name, ts: Date.now(), site: { ...Z.site, busy: false, fault: null }, layers: Z.layers.map(x => x.slice()), gw: Z.gw, user: Z.user, profIdx: Z.profIdx,
+    scen: { ...Z.scen, mwShown: Z.res.sc.mw }, bld: { ...Z.bld }, str: { ...Z.str }, res: { S: Z.res.S, Sff: Z.res.Sff, sb: Z.res.sb, tilt: Z.res.tilt, diff: Z.res.diff, lpi: Z.res.lpi, lc: Z.res.lc, score: Z.res.score, sc4: Z.res.sc4, pga: Z.res.sc.pga, mmi: Z.res.sc.mmi, dmg: Z.res.dmg } };
+  const l = simList(); l.unshift(rec); store.set(simKey(), l.slice(0, 100)); $('saveName').value = ''; toast('Kataloğa kaydedildi'); $('saveNote').textContent = `"${name}" kaydedildi. Menü (⋯) → Simülasyon kataloğu'ndan açabilirsiniz.`;
+}
+function openSim(id) {
+  const s = simList().find(x => x.id === id); if (!s) return;
+  siteReq++; Z.site = { ...s.site, fault: nearestFault([s.site.lat, s.site.lon]) }; Z.layers = s.layers.map(x => x.slice()); Z.gw = s.gw; Z.user = !!s.user; Z.profIdx = s.profIdx; Z.auto = false;
+  Object.assign(Z.scen, s.scen); Object.assign(Z.bld, s.bld); Object.assign(Z.str, s.str); syncInputs(); go('zemin'); initZMap(); flyToSite(13); recompute(true); setTimeout(playSim, 500);
+}
+function runPreset(i) {
+  const p = PRESETS[i]; Z.scenManual = true; Z.scen = { type: 'custom', seg: 'orta', mw: 7, R: 20, pgaOver: null, epi: null, name: '', ...p.s };
+  if (p.s.type === 'seg') Z.scen.mw = segMwFromLength(SEGMENTS.find(s => s.id === p.s.seg));
+  Object.assign(Z.bld, { fh: 3, df: 2, pile: 15, soft: false, ...p.b }); Z.auto = true; syncInputs(); go('zemin');
+  $('zIl').value = p.p[0]; fillIlce(); $('zIlce').value = p.p[1];
+  setSite(p.p[2], p.p[3], { label: `${p.p[1]}, ${p.p[0]}`, il: p.p[0], ilce: p.p[1], zoom: 13 }).then(() => setTimeout(playSim, 400));
+  $('saveName').value = p.n;
+}
+function compareSims() {
+  const l = simList().filter(s => catSel.has(s.id)); if (l.length < 2) return;
+  const rows = [['Konum', s => esc(s.site.label.split(',')[0])], ['Deprem', s => 'M' + s.scen.mwShown.toFixed(1)], ['Kat / yıl', s => s.bld.nf + ' kat · ' + ERA_N[s.bld.era]], ['Zemin', s => s.site.cls || '—'], ['PGA', s => s.res.pga.toFixed(2) + ' g'], ['LPI', s => s.res.lpi.toFixed(1)], ['Batma', s => Math.round(s.res.S * 100) + ' cm'], ['Eğim', s => s.res.tilt.toFixed(2) + '°'], ['Ağır hasar olasılığı', s => '%' + Math.round(s.res.dmg[2] * 100)], ['Risk', s => `<b style="color:${RISK_C[s.res.sc4]}">${s.res.score} · ${RISK_N[s.res.sc4]}</b>`]];
+  $('cmpBox').innerHTML = `<div class="card cmp"><h2>Karşılaştırma</h2><table><thead><tr><th></th>${l.map(s => `<th>${esc(s.name)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td class="mut">${r[0]}</td>${l.map(s => `<td>${r[1](s)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  $('cmpBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function exportCsv() {
+  const l = simList(); if (!l.length) return toast('Kayıt yok.'); const n = v => String(v).replace('.', ',');
+  const rows = [['Ad', 'Konum', 'Mw', 'Kat', 'Yapım dönemi', 'Zemin sınıfı', 'PGA (g)', 'LPI', 'Batma (cm)', 'Eğim (°)', 'Risk puanı', 'Tarih'], ...l.map(s => [s.name, s.site.label, s.scen.mwShown.toFixed(1), s.bld.nf, ERA_N[s.bld.era], s.site.cls || '', s.res.pga.toFixed(2), s.res.lpi.toFixed(1), Math.round(s.res.S * 100), s.res.tilt.toFixed(2), s.res.score, new Date(s.ts).toLocaleDateString('tr-TR')].map(x => n(String(x).replace(/;/g, ','))))];
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.join(';')).join('\r\n')], { type: 'text/csv' })); a.download = 'marmara-pulse-simulasyonlar.csv'; a.click();
+}
+$('catBox').onclick = e => {
+  const t = e.target.closest('[data-ct],[data-c],[data-pre],[data-open],[data-del],[data-sel]'); if (!t) return; const d = t.dataset;
+  if (d.ct) { catTab = d.ct; renderCatalog(); } else if (d.pre != null) runPreset(+d.pre); else if (d.open) openSim(d.open);
+  else if (d.del) { if (t.dataset.sure) { store.set(simKey(), simList().filter(s => s.id !== d.del)); catSel.delete(d.del); renderCatalog(); } else { t.dataset.sure = 1; t.innerHTML = 'Sil?'; setTimeout(() => { if (t.isConnected) t.innerHTML = icon('trash'); delete t.dataset.sure; }, 2500); } }
+  else if (d.sel) { catSel.has(d.sel) ? catSel.delete(d.sel) : catSel.add(d.sel); renderCatalog(); }
+  else if (d.c === 'new') go('zemin'); else if (d.c === 'cmp') compareSims(); else if (d.c === 'csv') exportCsv(); else if (d.c === 'login') { e.preventDefault(); go('profil'); }
+};
+
+/* ---------- Bilgi sayfaları ---------- */
+function showSources() {
+  openSheet('Kaynakça', SOURCES.map(g => `<div class="hd">${esc(g.g)}</div>` + g.items.map(i => `<div class="src"><a href="${esc(i[1])}" target="_blank" rel="noopener">${esc(i[0])}</a><span class="mut">${esc(i[2])}</span></div>`).join('')).join(''));
+}
+function showMethod() {
+  openSheet('Yöntem ve sınırlar', `<div class="hd">Nasıl hesaplanır?</div>
+  <p><b>Zemin:</b> Arazi eğimi (Copernicus DEM) → Vs30 (Wald & Allen 2007) → TBDY sınıfı. Jeoloji (Macrostrat) ve ilçe literatürü ön sınıfı ayarlar.</p>
+  <p><b>Sıvılaşma:</b> Sınıfa göre seçilen şablon SPT profili üzerinde basit gerilme yöntemi (Boulanger–Idriss tipi CRR), LPI (Iwasaki) ve oturma (Zhang vd. tipi) hesaplanır.</p>
+  <p><b>Sarsıntı:</b> Fay uzaklığı → PGA (Campbell 1997) → zemin büyütmesi → Mercalli (Wald 1999).</p>
+  <p><b>Bina:</b> Sıvılaşan katman kalınlığı, örtü kalınlığı, kat sayısı ve temel türünden yarı-ampirik batma; boy/genişlik oranından farklı oturma ve eğim. Hasar olasılığı, yapım dönemine göre log-normal kırılganlık eğrileriyle verilir.</p>
+  <div class="hd">Sınırlar</div>
+  <p>Mahalle bazında resmî zemin etüdü sonuçları çoğu ilde açık veri olarak yayımlanmaz. Bu yüzden değerler <b>tahminidir</b>; parsel sondajı yerine geçmez. Bina modeli basitleştirilmiştir ve gerçek bir binanın davranışını öngörmez. Sonuçlar bina güvenliği, imar veya sigorta kararı için kullanılamaz; resmî bilgi için AFAD, belediyeniz ve lisanslı mühendisler esas alınmalıdır.</p>`);
+}
+function showInstall() {
+  openSheet('Ana ekrana ekle', `<div class="hd">iPhone / iPad (Safari)</div><p>Alt çubuktaki <b>Paylaş</b> simgesi → <b>Ana Ekrana Ekle</b> → Ekle.</p>
+  <div class="hd">Android (Chrome)</div><p>Sağ üst ⋮ menüsü → <b>Ana ekrana ekle</b> veya <b>Uygulamayı yükle</b>.</p>
+  <div class="hd">Bilgisayar</div><p>Adres çubuğunun sağındaki yükle simgesine tıklayın.</p>
+  <p class="small mut">Bildirimler için Canlı sekmesinde "Bildirimleri aç" düğmesini kullanın. iPhone'da bildirimler yalnızca ana ekrana eklenmiş uygulamada çalışır.</p>`);
+}
+
+/* ---------- Yönlendirme ---------- */
+let curTab = 'canli';
+const TABS = ['canli', 'zemin', 'katalog', 'profil'];
+function go(tab, nohash) {
+  if (!TABS.includes(tab)) tab = 'canli'; curTab = tab; closeSheet(); closeMenu();
+  TABS.forEach(t => { $('v-' + t).hidden = t !== tab; });
+  document.querySelectorAll('[data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === tab));
+  if (!nohash && location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
+  if (tab === 'zemin') { initZMap(); setTimeout(() => { zmap && zmap.invalidateSize(); drawSim(simP); }, 60); }
+  if (tab === 'canli') setTimeout(() => map && map.invalidateSize(), 60);
+  if (tab === 'katalog') renderCatalog(); if (tab === 'profil') renderProfile();
+  scrollTo({ top: 0 });
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (TABS.includes(h) && h !== curTab) go(h, true); });
+
+/* ---------- Başlat ---------- */
+function init() {
+  renderAvatar(); initLiveMap(); loadHist(); startStream(); bindZemin(); loadDraft(); syncInputs();
+  if (!Z.layers.length) { Z.layers = P[0].l.map(x => x.slice()); }
+  if (Z.site) { renderLoc(); }
+  renderLayers(); renderEq(); renderSoil(); recompute(true); renderReg();
+  const hs = location.hash.slice(1); go(TABS.includes(hs) ? hs : 'canli', true);
+  if (!store.get('mp_onboarded') && !session) showWelcome();
+  matchMedia('(prefers-reduced-motion:reduce)');
+}
+try { init(); } catch (e) { console.error(e); document.body.insertAdjacentHTML('afterbegin', '<div class="callout bad" style="margin:16px">Başlatma hatası: ' + esc(e.message) + '</div>'); }
+
+
+</script>
+</body>
+</html>
